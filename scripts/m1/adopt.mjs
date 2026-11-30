@@ -8,6 +8,7 @@ const MIN_CREATE_ONLY_GROUP_VERSION = "0.3.3";
 
 export const agoraRoot = fileURLToPath(new URL("../../", import.meta.url));
 const repository = name => new URL("../../../" + name + "/", import.meta.url);
+const scrollSpec = new URL("packages/ai-scroll-spec/dist/index.js", repository("vortex-of-ai"));
 const json = async file => JSON.parse(await readFile(file, "utf8"));
 export const plugins = {
   identities: "shiko.path-of-ai",
@@ -101,17 +102,6 @@ function sameSecretary(existing, incoming) {
     && isDeepStrictEqual(cleanList(existing.config.tags), cleanList(incoming.tags));
 }
 
-function sameMcp(existing, incoming) {
-  const existingType = existing.transport ?? existing.type;
-  if (existingType !== incoming.type || existing.name !== incoming.name) return false;
-  if (incoming.type === "stdio") {
-    return existing.command === incoming.command
-      && isDeepStrictEqual(existing.args ?? [], incoming.args ?? [])
-      && (existing.cwd ?? undefined) === (incoming.cwd ?? undefined);
-  }
-  return existing.url === incoming.url;
-}
-
 export async function connectDesktop(home) {
   const { ThroneClient } = await import(new URL("packages/ai-throne-runtime/dist/client.js", repository("vortex-of-ai")));
   const client = await ThroneClient.connect({ home, role: "shell", autoSpawn: false });
@@ -124,19 +114,17 @@ export async function connectDesktop(home) {
     }
     return versions.get(plugin);
   }
-  return {
-    client,
-    versionOf,
-    async invoke(plugin, method, params = {}) {
-      const version = await versionOf(plugin);
-      return client.call(plugin, method, params, {
-        callerKind: "ui", callerId: plugin, expectedPluginVersion: version,
-      });
-    },
-  };
+  async function invoke(plugin, method, params = {}) {
+    const version = await versionOf(plugin);
+    return client.call(plugin, method, params, {
+      callerKind: "ui", callerId: plugin, expectedPluginVersion: version,
+    });
+  }
+  invoke.versionOf = versionOf;
+  return { client, invoke, versionOf };
 }
 
-export function createAdopter(invoke, root = agoraRoot, { pluginVersion } = {}) {
+export function createAdopter(invoke, root = agoraRoot, { pluginVersion = invoke.versionOf } = {}) {
   const installed = new Map();
   const read = (id, entry) => packageAt(id, entry, root);
   const catalog = () => invoke(plugins.identities, "identities.list");
@@ -230,12 +218,15 @@ export function createAdopter(invoke, root = agoraRoot, { pluginVersion } = {}) 
     } catch (error) {
       if (!isExistsError(error)) throw error;
       const existing = await invoke(plugins.gateway, "gateways.get", { id: local });
+      // Earlier releases saved the supplier ID here even for subscription gateways.
+      const adapter = existing.document.adapter;
       const sameDoc = Object.entries(gatewayDoc).every(([key, value]) => isDeepStrictEqual(existing.document[key], value))
-        && (authMode !== "subscription" || existing.document.adapter === undefined);
+        && (authMode !== "subscription" || adapter === undefined || adapter === document.id);
       if (!sameDoc) throw error;
-      if (apiKey !== undefined && apiKey !== "") {
-        if (existing.apiKeyConfigured) throw error;
-        const updated = await invoke(plugins.gateway, "gateways.save", { id: local, document: existing.document, apiKey });
+      if (authMode === "api-key" && apiKey?.trim()) {
+        const { gatewayDestinationDigest, validateGateway } = await import(scrollSpec);
+        if (gatewayDestinationDigest(validateGateway(local, gatewayDoc)) !== existing.diskDigest) throw error;
+        const updated = await invoke(plugins.gateway, "gateways.ensureApiKey", { id: local, expectedDocument: existing.document, apiKey });
         return { id: local, protocol: resolvedProtocol, gateway: updated };
       }
       return { id: local, protocol: resolvedProtocol, gateway: existing };
@@ -326,11 +317,9 @@ export function createAdopter(invoke, root = agoraRoot, { pluginVersion } = {}) 
       }
     },
     async group(id, { local = localId(id), harnessIds = {}, aliases } = {}) {
-      if (pluginVersion) {
-        const version = await pluginVersion(plugins.groups);
-        if (!version || compareVersions(version, MIN_CREATE_ONLY_GROUP_VERSION) < 0) {
-          throw Error(`Host plugin ${plugins.groups}@${version ?? "unknown"} does not support atomic create-only templates.save (requires >= ${MIN_CREATE_ONLY_GROUP_VERSION}).`);
-        }
+      const version = await pluginVersion?.(plugins.groups);
+      if (!version || compareVersions(version, MIN_CREATE_ONLY_GROUP_VERSION) < 0) {
+        throw Error(`Cannot verify atomic create-only templates.save on ${plugins.groups}@${version ?? "unknown"} (requires >= ${MIN_CREATE_ONLY_GROUP_VERSION}).`);
       }
       const { document } = await read(id, "group");
       const snapshot = await catalog();
@@ -387,7 +376,9 @@ export function createAdopter(invoke, root = agoraRoot, { pluginVersion } = {}) 
       } catch (error) {
         if (!isExistsError(error)) throw error;
         const existing = await invoke(plugins.tools, "ui.mcp.get", { id: local });
-        if (sameMcp(existing, nextDoc)) {
+        const { parseJson } = await import(scrollSpec);
+        const expected = parseJson("mcp", local, nextDoc);
+        if (existing.name === expected.name && existing.targetId === expected.targetId && existing.digest === expected.digest) {
           installed.set(id, local);
           return { id: local };
         }
@@ -423,12 +414,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const config = await json(path.resolve(process.argv[2]));
   const desktop = await connectDesktop(config.home);
   try {
-    const adopter = createAdopter(desktop.invoke, agoraRoot, { pluginVersion: desktop.versionOf });
+    const adopter = createAdopter(desktop.invoke);
     for (const { kind, id, ...options } of config.operations) {
       if (!Object.hasOwn(adopter, kind)) throw Error("Unsupported adoption kind " + kind);
       const result = await adopter[kind](id, options);
       console.log(JSON.stringify({ id, result }));
     }
+  } catch (error) {
+    if (error.code === "NOT_FOUND" && error.message === "Unavailable plugin method gateways.ensureApiKey") {
+      throw new Error("为已有网关补填或重复提交 API key，需要支持 gateways.ensureApiKey 的 Gate of AI（0.2.10 起）。", { cause: error });
+    }
+    throw error;
   } finally {
     desktop.client.close();
   }

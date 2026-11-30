@@ -83,10 +83,24 @@ test("target recommendations follow the adapter registry and dependencies use fu
     },
   });
   f.validate(/原生本地 ID/);
-  f.pack("identity-templates/bad-avatar", "identity_template", "people", {
-    compat: { target_id: "codex-cli" }, entrypoints: { identity: "identity.json" },
-  }, { "identity.json": { ...native, harness: "codex-cli", avatar: "photo/sol.png" } });
-  f.validate(/identity\.avatar/);
+});
+
+test("identity avatars follow the native HTTPS and canonical raster data URI rules", t => {
+  const f = fixture(t);
+  const data = "data:image/png;base64,";
+  const examples = [
+    ["avatar://sol.png", true], ["https://example.test/sol.png", true],
+    [data + "iVBORw0KGgo=", true], [data + Buffer.alloc(65536).toString("base64"), true],
+    ["photo/sol.png", false], ["HTTPS://example.test/sol.png", false],
+    [data + "iVBORw0KGgo", false], [data + "Zh==", false],
+    [data + Buffer.alloc(65537).toString("base64"), false],
+  ];
+  for (const [avatar, valid] of examples) {
+    f.pack("identity-templates/avatar", "identity_template", "people", {
+      compat: { target_id: "codex-cli" }, entrypoints: { identity: "identity.json" },
+    }, { "identity.json": { ...native, harness: "codex-cli", avatar } });
+    f.validate(valid ? undefined : /identity\.avatar/);
+  }
 });
 
 test("checks skill frontmatter and local attachments", t => {

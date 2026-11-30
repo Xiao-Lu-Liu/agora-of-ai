@@ -42,6 +42,7 @@ const historyCommits = git(root, ["rev-list", "--first-parent", "--reverse", anc
   .split(/\s+/)
   .filter(Boolean);
 for (const commit of historyCommits) {
+  if (commit === revision) break;
   const changed = git(root, ["diff", "--name-only", commit + "^1", commit, "--", ...watchedPaths]).trim();
   if (!changed) continue;
   try {
@@ -50,6 +51,8 @@ for (const commit of historyCommits) {
     if (error.code || error.status !== undefined) throw error;
   }
 }
+// An invalid intermediate commit may have been reverted. The requested tree must itself be valid.
+rebuilt = makeCatalog(readSnapshot(root, revision, rebuilt), rebuilt);
 
 assert.equal(
   index.catalog_revision,

@@ -85,26 +85,23 @@ function tools(value, requireRef) {
   }
 }
 
-function validAvatar(value) {
-  if (typeof value !== "string") return false;
-  const avatar = value.trim();
-  if (!avatar) return false;
+function validAvatar(avatar) {
+  if (typeof avatar !== "string") return false;
   if (/^avatar:\/\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}\.(?:png|jpg|jpeg|webp)$/.test(avatar) && !avatar.includes("..")) {
     return true;
   }
-  if (/^https:\/\//i.test(avatar) && avatar.length <= 2048) {
+  if (avatar.startsWith("https://") && avatar.length <= 2048) {
     try {
       const url = new URL(avatar);
       if (url.protocol === "https:" && !url.username && !url.password) return true;
     } catch {}
   }
-  const encoded = /^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(avatar)?.[1];
-  if (encoded) {
-    const remainder = encoded.length % 4;
-    const validLength = encoded.endsWith("=") ? remainder === 0 : remainder !== 1;
-    if (validLength && Buffer.byteLength(encoded, "base64") <= 65536) return true;
-  }
-  return false;
+  const prefix = /^data:image\/(?:png|jpeg|webp);base64,/.exec(avatar)?.[0];
+  const maxBytes = 64 * 1024;
+  if (!prefix || avatar.length - prefix.length > Math.ceil(maxBytes / 3) * 4) return false;
+  const encoded = avatar.slice(prefix.length);
+  const bytes = Buffer.from(encoded, "base64");
+  return bytes.length > 0 && bytes.length <= maxBytes && bytes.toString("base64") === encoded;
 }
 
 function identity(doc, target, manifest, requireRef) {

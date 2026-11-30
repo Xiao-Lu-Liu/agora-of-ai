@@ -119,13 +119,8 @@ export async function desktop(t) {
   }
   for (const target of ["codex-cli", "antigravity-desktop", "claude-code-cli"]) await register("m1-" + target, target);
   const invoke = (plugin, method, params = {}) => runtime.call(plugin, method, params, ui(plugin));
-  const pluginVersion = id => ({
-    [plugins.identities]: identities.manifest.version,
-    [plugins.groups]: written.manifest.version,
-    [plugins.tools]: hands.manifest.version,
-    [plugins.gateway]: gate.manifest.version,
-  })[id];
-  const adopter = createAdopter(invoke, undefined, { pluginVersion });
+  invoke.versionOf = id => runtime.getPluginManifest(id)?.version;
+  const adopter = createAdopter(invoke);
   const group = (method, params) => invoke(plugins.groups, method, params);
   async function issue(gatewayId) {
     const { diskDigest } = await invoke(plugins.gateway, "gateways.get", { id: gatewayId });

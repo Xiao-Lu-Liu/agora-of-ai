@@ -366,6 +366,13 @@ test("adopter supports full-manifest retry after interruption, rejects conflicti
     local: "cli-generic-openai", upstreamUrl: "http://127.0.0.1:8000/v1", apiKey: "sk-test-retry-key",
   });
   assert.equal(withKey.gateway.apiKeyConfigured, true);
+  const sameKey = await createAdopter(f.invoke).modelPreset("provider-presets/generic-openai", {
+    local: "cli-generic-openai", upstreamUrl: "http://127.0.0.1:8000/v1", apiKey: "sk-test-retry-key",
+  });
+  assert.equal(sameKey.gateway.apiKeyConfigured, true);
+  await assert.rejects(retry.modelPreset("provider-presets/generic-openai", {
+    local: "cli-generic-openai", upstreamUrl: "http://127.0.0.1:8000/v1", apiKey: "different-test-key",
+  }), { code: "CONFLICT" });
   // Divergent existing identity must still fail instead of silently overwriting.
   await f.invoke(plugins.identities, "identities.save", {
     id: "sol", document: { ...reusedSol.document, name: "User Customized Sol" },
@@ -382,6 +389,9 @@ test("adopter supports full-manifest retry after interruption, rejects conflicti
     }),
     /requires >= 0\.3\.3/,
   );
+  const unknownHost = createAdopter((...args) => f.invoke(...args));
+  await assert.rejects(unknownHost.group("group-templates/solo-assistant-studio", { local: "old-host-group" }), /@unknown/);
+  assert.ok(!(await f.group("templates.list")).templates.some(row => row.id === "old-host-group"));
 
   // 3. Concurrent group template saves with different identities must never both succeed or silently overwrite.
   const [first, second] = await Promise.allSettled([
@@ -421,9 +431,40 @@ test("adopter supports full-manifest retry after interruption, rejects conflicti
     local: "cli-openai-sub", authMode: "subscription", subscriptionTarget: "codex-cli",
   });
   assert.equal(subRetry.id, "cli-openai-sub");
+  const legacy = { ...savedSub.document, adapter: "openai" };
+  await f.invoke(plugins.gateway, "gateways.save", { id: sub.id, document: legacy });
+  const before = await readFile(join(f.home, "gateways", sub.id + ".json"));
+  await createAdopter(f.invoke).providerPreset("provider-presets/openai", {
+    local: sub.id, authMode: "subscription", subscriptionTarget: "codex-cli",
+  });
+  assert.deepEqual(await readFile(join(f.home, "gateways", sub.id + ".json")), before);
 });
 
-test("verify-catalog honors positional refs without --repo and rejects stale manifests, head_sha tampering, or revision downgrades in an isolated clone", { timeout: 25_000 }, async t => {
+test("MCP retries compare the native config digest and the target ID", async t => {
+  const f = await desktop(t);
+  const pkg = "mcps/timezone-clock";
+  const { document } = await packageAt(pkg, "mcp");
+  for (const [local, patch] of [["other-target", { targetId: "custom-clock" }], ["other-env", { env: { TZ: "Pacific/Auckland" } }]]) {
+    await f.invoke(plugins.tools, "ui.mcp.save", { id: local, document: { ...document, id: local, ...patch } });
+    await assert.rejects(f.adopter.mcp(pkg, { local }), { code: "CONFLICT" });
+  }
+
+  const dir = join(f.root, "mcps", "calendar");
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, "manifest.json"), JSON.stringify({ entrypoints: { mcp: "mcp.json" } }));
+  const ref = { $secret: "mcp/calendar/Authorization" };
+  const http = { specVersion: "1", name: "Calendar", type: "http", url: "https://example.test", headers: { Authorization: ref, Region: "east" } };
+  const file = join(dir, "mcp.json");
+  await writeFile(file, JSON.stringify(http));
+  const adopter = createAdopter(f.invoke, f.root);
+  const options = { local: "work-calendar" };
+  await adopter.mcp("mcps/calendar", options);
+  await adopter.mcp("mcps/calendar", options);
+  await writeFile(file, JSON.stringify({ ...http, headers: { ...http.headers, Region: "west" } }));
+  await assert.rejects(adopter.mcp("mcps/calendar", options), { code: "CONFLICT" });
+});
+
+test("verify-catalog checks the requested Git tree, revision and source SHA in an isolated clone", { timeout: 60_000 }, async t => {
   const verifyScript = join(agoraRoot, "scripts", "m1", "verify-catalog.mjs");
   const missingRef = spawnSync(process.execPath, [verifyScript, "nonexistent-ref-xyz"], { encoding: "utf8" });
   assert.notEqual(missingRef.status, 0);
@@ -474,4 +515,22 @@ test("verify-catalog honors positional refs without --repo and rejects stale man
   const outdated = spawnSync(process.execPath, [verifyScript, "--repo", clone, "HEAD"], { encoding: "utf8" });
   assert.notEqual(outdated.status, 0);
   assert.match(outdated.stderr, new RegExp(`CATALOG_REVISION_MISMATCH: expected catalog_revision ${baseRev + 1} from Git history, got ${baseRev}`));
+
+  git(["reset", "--hard", indexCommit]);
+  const readme = "identity-templates/astra/readme.md";
+  await writeFile(join(clone, readme), "\nUnversioned change\n", { flag: "a" });
+  git(["add", readme]);
+  git(["commit", "-m", "Edit published package without a version bump"]);
+  const invalid = git(["rev-parse", "HEAD"]).trim();
+  const checkHead = () => spawnSync(process.execPath, [verifyScript, "--repo", clone, "HEAD"], { encoding: "utf8" });
+  for (const step of ["invalid tip", "unrelated commit"]) {
+    if (step === "unrelated commit") git(["commit", "--allow-empty", "-m", step]);
+    const result = checkHead();
+    assert.notEqual(result.status, 0, step);
+    assert.match(result.stderr, /identity-templates\/astra@.*不可覆盖/);
+  }
+  git(["revert", "--no-edit", invalid]);
+  const restored = checkHead();
+  assert.equal(restored.status, 0, restored.stderr);
+  assert.equal(JSON.parse(restored.stdout).head_sha, baseManifest.head_sha);
 });

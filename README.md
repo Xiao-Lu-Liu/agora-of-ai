@@ -63,4 +63,6 @@ node --test scripts/*.test.mjs
 身份由原审核规则和 Shiko 安装时的信任校验确认。身份采用 `compat.target_id` 声明推荐的
 Harness 目标。新增目标在 [目标登记表](scripts/harness-targets.json) 留下适配器能力来源。
 
+根索引在每个新发行版的 `releases` 条目中记录 `source`。升级和下架后，历史条目仍保留各自的官方或社区来源。
+
 Shiko 多仓工作区可按 [M1 采用与验收](scripts/m1/README.md) 复跑本地验证。

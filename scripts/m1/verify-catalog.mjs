@@ -53,6 +53,8 @@ for (const commit of historyCommits) {
 }
 // An invalid intermediate commit may have been reverted. The requested tree must itself be valid.
 rebuilt = makeCatalog(readSnapshot(root, revision, rebuilt), rebuilt);
+// The frozen M1 index predates explicit source on the all-official ledger.
+const fixedReleases = index.releases.map(release => ({ ...release, source: release.source ?? "official" }));
 
 assert.equal(
   index.catalog_revision,
@@ -69,7 +71,7 @@ assert.deepEqual(
     taxonomy_sha: index.taxonomy_sha,
     item_count: index.item_count,
     items: index.items,
-    releases: index.releases,
+    releases: fixedReleases,
     rollbacks: index.rollbacks,
   },
   {
@@ -103,7 +105,7 @@ for (const retired of ["harness-adapters/opencode-mcp", "identity-templates/open
   assert.ok(!JSON.stringify(index).includes(retired), `Retired package should not appear in catalog: ${retired}`);
 }
 
-const releases = new Map(index.releases.map(row => [row.id + "@" + row.version, row]));
+const releases = new Map(fixedReleases.map(row => [row.id + "@" + row.version, row]));
 const pins = new Map(index.items.map(row => [row.id, {
   id: row.id, version: row.version, commit_sha: row.commit_sha, content_sha256: row.content_sha256,
 }]));
@@ -115,7 +117,7 @@ for (const item of index.items) {
   assert.equal(owners[id], item.owner_github);
   assert.equal(item.path, id);
   const release = releases.get(id + "@" + version);
-  assert.deepEqual(release, { ...pins.get(id), path: id, dependency_lock, compat: item.compat });
+  assert.deepEqual(release, { ...pins.get(id), path: id, dependency_lock, compat: item.compat, source: item.source });
   assert.match(commit_sha, /^[a-f\d]{40}$/);
   if (!loaded.has(commit_sha)) {
     git(root, ["merge-base", "--is-ancestor", commit_sha, index.head_sha]);

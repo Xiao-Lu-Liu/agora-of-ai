@@ -80,3 +80,22 @@ test("immutable releases prevent overwriting published version and support decla
   assert.equal(rolled.rollbacks.length, 1);
   assert.equal(rolled.items[0].version, "1.0.0");
 });
+
+test("community provenance stays with each release through upgrade and removal", () => {
+  const id = "skills/community-notes";
+  const community = { id, owner_github: "example-author", version: "1.0.0" };
+  const first = makeCatalog(snap({ [id]: { manifest: community } }), null);
+  assert.equal(first.releases[0].source, "community");
+
+  // The original publisher only included source on the active item.
+  const legacy = structuredClone(first);
+  delete legacy.releases[0].source;
+  const upgraded = makeCatalog(snap({ [id]: { manifest: { ...community, version: "1.1.0" } } }), legacy);
+  const unlisted = makeCatalog(snap({}), upgraded);
+  assert.deepEqual(unlisted.items, []);
+  assert.deepEqual(unlisted.releases.map(r => [r.version, r.source]), [
+    ["1.0.0", "community"], ["1.1.0", "community"],
+  ]);
+  assert.equal(unlisted.releases[0].content_sha256, first.releases[0].content_sha256);
+  assert.equal(unlisted.releases[0].commit_sha, first.releases[0].commit_sha);
+});

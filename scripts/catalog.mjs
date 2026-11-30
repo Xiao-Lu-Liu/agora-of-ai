@@ -88,10 +88,16 @@ function dependencyLock(item, resolve) {
 }
 
 export function makeCatalog(snapshot, previous) {
-  const history = new Map(
-    (previous?.releases || []).map((r) => [identity(r), r]),
-  );
   const current = new Map((previous?.items || []).map((i) => [i.id, i]));
+  const history = new Map(
+    (previous?.releases || []).map((r) => {
+      const item = current.get(r.id);
+      // Older indexes recorded the maintainer on the active item only.
+      return [identity(r), !r.source && item?.version === r.version && item.source
+        ? { ...r, source: item.source }
+        : r];
+    }),
+  );
   const maxVersion = new Map();
   for (const r of history.values()) {
     if (
@@ -119,12 +125,13 @@ export function makeCatalog(snapshot, previous) {
       throw Error(id + " 回退声明与当前版本不一致，请清除过期声明");
     resolving.add(id);
     const key = identity(m),
-      sealed = history.get(key);
+      sealed = history.get(key),
+      source = m.owner_github === "official" ? "official" : "community";
     const lock = sealed?.dependency_lock || dependencyLock(m, resolve);
     const digest = contentHash(pkg.filesHash, lock);
-    if (sealed && sealed.content_sha256 !== digest) {
+    if (sealed && (sealed.content_sha256 !== digest || (sealed.source && sealed.source !== source))) {
       throw Error(
-        key + " 已发布，其文件内容、路径、模式和依赖锁不可覆盖；请提升资源版本",
+        key + " 已发布，其来源、文件内容、路径、模式和依赖锁不可覆盖；请提升资源版本",
       );
     }
     const highest = maxVersion.get(id);
@@ -162,7 +169,7 @@ export function makeCatalog(snapshot, previous) {
         revision,
       });
     }
-    const row = sealed || {
+    const release = sealed || {
       id,
       version: v,
       path: id,
@@ -171,6 +178,7 @@ export function makeCatalog(snapshot, previous) {
       dependency_lock: lock,
       compat: m.compat || {},
     };
+    const row = release.source ? release : { ...release, source };
     resolved.set(id, row);
     resolving.delete(id);
     history.set(key, row);
@@ -194,7 +202,7 @@ export function makeCatalog(snapshot, previous) {
       compat: r.compat,
       dependencies: m.dependencies || {},
       entrypoints: m.entrypoints || {},
-      source: m.owner_github === "official" ? "official" : "community",
+      source: r.source,
       content_sha256: r.content_sha256,
       dependency_lock: r.dependency_lock,
     });

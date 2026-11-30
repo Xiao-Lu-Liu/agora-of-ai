@@ -7,7 +7,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { validVersion } from "./catalog.mjs";
+import { makeCatalog, validVersion } from "./catalog.mjs";
+import { readSnapshot } from "./catalog-source.mjs";
+import { dependencyCategories, validatePayload } from "./resource-payloads.mjs";
 
 export const DEFAULT_ADMINS = ["xiao-lu-liu", "liuxiaolu-working"];
 
@@ -25,13 +27,13 @@ export const CATEGORY_MAP = {
 const GENERATED_ROOT_FILES = new Set(["manifest.json", "owners.json"]);
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
-const TEXT_EXTS = new Set([".json", ".md", ".txt", ".yml", ".yaml", ".toml", ".js", ".mjs", ".ts", ".py", ".sh", ".env"]);
+const TEXT_EXTS = new Set([".json", ".md", ".txt", ".yml", ".yaml", ".toml", ".js", ".mjs", ".ts", ".py", ".sh", ".env", ".pem", ".key"]);
 
 const SECRET_PATTERNS = [
   { name: "OpenAI / generic sk- key", re: /\bsk-[A-Za-z0-9_-]{20,}\b/ },
   { name: "GitHub token", re: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b/ },
   { name: "AWS Access Key", re: /\bAKIA[0-9A-Z]{16}\b/ },
-  { name: "Private key header", re: /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/ },
+  { name: "Private key header", re: /-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----/ },
   {
     name: "Hardcoded credential assignment",
     re: /"(?:api_key|apiKey|access_token|secret_key|proxy_password|password)"\s*:\s*"(?!\s*$|your[_-]|YOUR[_-]|\$\{|<)[^"]{8,}"/i,
@@ -174,6 +176,10 @@ function validatePermissions(id, permissions) {
   if (!["none", "workspace", "full"].includes(permissions.filesystem)) {
     fail(`${id}: permissions.filesystem 必须为 none | workspace | full`);
   }
+  if (permissions.filesystem_access !== undefined &&
+    (permissions.filesystem === "none" || !["read-only", "read-write"].includes(permissions.filesystem_access))) {
+    fail(`${id}: permissions.filesystem_access 必须标注有效的读写权限`);
+  }
   if (!Array.isArray(permissions.env) || !permissions.env.every((e) => typeof e === "string" && /^[A-Z0-9_]+$/i.test(e))) {
     fail(`${id}: permissions.env 必须是环境变量名字符串数组`);
   }
@@ -188,7 +194,7 @@ function validateItem(item, taxonomy, allIds, released) {
   const manifestPath = path.join(absDir, "manifest.json");
   const readmePath = path.join(absDir, "readme.md");
   if (!fs.existsSync(manifestPath)) fail(`${id}: 缺少必填文件 manifest.json`);
-  if (!fs.existsSync(readmePath)) fail(`${id}: 缺少必填文件 readme.md`);
+  if (!fs.lstatSync(readmePath, { throwIfNoEntry: false })?.isFile()) fail(`${id}: 缺少普通文件 readme.md`);
 
   const manifest = fs.existsSync(manifestPath) ? readJson(manifestPath, `${id}/manifest.json`) : null;
   if (manifest) {
@@ -219,21 +225,23 @@ function validateItem(item, taxonomy, allIds, released) {
       validatePermissions(id, manifest.permissions);
     }
 
-    for (const [k, rel] of Object.entries(manifest.entrypoints || {})) {
-      if (
-        typeof rel !== "string" ||
-        path.isAbsolute(rel) ||
-        !inside(absDir, path.resolve(absDir, rel)) ||
-        !fs.existsSync(path.join(absDir, rel))
-      ) {
-        fail(`${id}: entrypoints.${k} 指向的文件不存在 (${rel})`);
-      }
-    }
-
     const deps = [];
-    for (const list of Object.values(manifest.dependencies || {})) {
-      if (!Array.isArray(list)) continue;
+    const dependencies = manifest.dependencies ?? {};
+    if (!dependencies || typeof dependencies !== "object" || Array.isArray(dependencies)) {
+      fail(`${id}: dependencies 必须是对象`);
+    }
+    for (const [kind, list] of Object.entries(dependencies)) {
+      const category = Object.hasOwn(dependencyCategories, kind) ? dependencyCategories[kind] : undefined;
+      if (!category || !Array.isArray(list)) {
+        fail(`${id}: dependencies.${kind} 必须为已登记分类的数组`);
+        continue;
+      }
       for (const depId of list) {
+        if (typeof depId !== "string" || depId.split("/").length !== 2 ||
+          !depId.startsWith(category + "/") || !SLUG_RE.test(depId.slice(category.length + 1))) {
+          fail(`${id}: dependencies.${kind} 必须使用完整市场 ID (${depId})`);
+          continue;
+        }
         deps.push(depId);
         const locked = released.get(id + "@" + manifest.version)?.dependency_lock;
         if (!allIds.has(depId) && !locked?.some((pin) => pin.id === depId)) {
@@ -243,6 +251,11 @@ function validateItem(item, taxonomy, allIds, released) {
     }
     item.deps = deps;
     item.manifest = manifest;
+    try {
+      validatePayload(item, manifest);
+    } catch (error) {
+      fail(`${id}: ${error.message}`);
+    }
   }
 
   for (const file of walkFiles(absDir)) {
@@ -387,6 +400,13 @@ for (const item of items.values()) {
 }
 checkCycles(items);
 checkPrGovernance(opts, items);
+if (!errors.length) {
+  try {
+    makeCatalog(readSnapshot(ROOT, null, previousIndex), previousIndex?.releases ? previousIndex : null);
+  } catch (error) {
+    fail(error.message);
+  }
+}
 
 if (errors.length > 0) {
   console.error(`❌ 校验失败（共 ${errors.length} 项错误）：`);

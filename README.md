@@ -56,3 +56,11 @@ node scripts/validate.mjs --all
 node scripts/build-manifest.mjs
 node --test scripts/*.test.mjs
 ```
+
+各包的 `entrypoints` 声明可安装的载荷。身份、组、秘书、模型预设、MCP 和 Skill 分别使用
+`identity`、`group`、`secretary`、`preset`、`mcp`、`skill`。插件使用 `plugin`、
+`signature` 和 `publisher_key`，对应 Shiko 发布归档、签名 JSON 与 Ed25519 公钥。插件发布
+身份由原审核规则和 Shiko 安装时的信任校验确认。身份采用 `compat.target_id` 声明推荐的
+Harness 目标。新增目标在 [目标登记表](scripts/harness-targets.json) 留下适配器能力来源。
+
+Shiko 多仓工作区可按 [M1 采用与验收](scripts/m1/README.md) 复跑本地验证。

@@ -39,10 +39,12 @@ function run(
     categories: ["研发"],
     owner_github: owner,
     permissions: { shell: false, network: false, filesystem: "workspace", env: [] },
+    entrypoints: { skill: "SKILL.md" },
     ...manifestPatch,
   };
   fs.writeFileSync(path.join(pkg, "manifest.json"), JSON.stringify(manifest));
   fs.writeFileSync(path.join(pkg, "readme.md"), "# Example Skill\n");
+  fs.writeFileSync(path.join(pkg, "SKILL.md"), "---\nname: example\ndescription: Example skill\n---\n");
   fs.writeFileSync(
     path.join(candidate, "taxonomy.json"),
     JSON.stringify({

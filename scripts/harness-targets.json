@@ -1,0 +1,18 @@
+{
+  "codex-cli": {
+    "adapter": "vortex.adapter.codex",
+    "source": "https://github.com/shiko-ai/market-of-ai/blob/1c429b20240656ec7b8b2a008897f953c8fc3b13/harness-adapters/codex/src/location.ts"
+  },
+  "claude-code-cli": {
+    "adapter": "vortex.adapter.claude-code",
+    "source": "https://github.com/shiko-ai/market-of-ai/blob/1c429b20240656ec7b8b2a008897f953c8fc3b13/harness-adapters/claude-code/src/location.ts"
+  },
+  "antigravity-desktop": {
+    "adapter": "vortex.adapter.antigravity",
+    "source": "https://github.com/shiko-ai/market-of-ai/blob/1c429b20240656ec7b8b2a008897f953c8fc3b13/harness-adapters/antigravity/src/location.ts"
+  },
+  "opencode-cli": {
+    "adapter": "vortex.adapter.opencode",
+    "source": "https://github.com/shiko-ai/market-of-ai/blob/1c429b20240656ec7b8b2a008897f953c8fc3b13/harness-adapters/opencode/src/location.ts"
+  }
+}

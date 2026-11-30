@@ -1,0 +1,15 @@
+{
+  "name": "@shiko-ai/agora-of-ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agora of AI · AI集市广场 — Open-source community marketplace repository for the Shiko ecosystem.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "validate": "node scripts/validate.mjs --all",
+    "build:manifest": "node scripts/build-manifest.mjs",
+    "test": "node --test scripts/*.test.mjs"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "version": "1.0.0",
+  "officialCategories": [
+    "秘书",
+    "史官",
+    "协作管理",
+    "知识沉淀",
+    "研发",
+    "架构",
+    "工程",
+    "设计",
+    "产品",
+    "审校",
+    "外部渠道",
+    "Harness 适配器",
+    "模型网关"
+  ],
+  "allowedLicenses": [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MPL-2.0",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+    "AGPL-3.0-only",
+    "CC-BY-4.0",
+    "CC0-1.0"
+  ]
+}

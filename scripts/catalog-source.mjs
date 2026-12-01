@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { sha256, packageFilesHash } from "./catalog.mjs";
+import { sha256, packageFilesHash, maxPackageBytes } from "./catalog.mjs";
+import { sealedSkillPayload } from "./skill-v5.mjs";
+import { validateMcpRelease, v4Mcp } from "./mcp-v4.mjs";
 
 export const categories = [
   "channels",
@@ -19,7 +21,7 @@ export function git(root, args, encoding = "utf8") {
     cwd: root,
     encoding,
     stdio: ["ignore", "pipe", "pipe"],
-    maxBuffer: 64 * 1024 * 1024,
+    maxBuffer: args[0] === "cat-file" && args[1] === "blob" ? maxPackageBytes : 64 * 1024 ** 2,
   });
 }
 
@@ -57,6 +59,24 @@ function listGitPackages(root, ref) {
   return groups;
 }
 
+export function localPackageFiles(dir) {
+  const files = [];
+  function walk(prefix) {
+    for (const entry of fs.readdirSync(path.join(dir, prefix), { withFileTypes: true })) {
+      if (entry.name === ".DS_Store") continue;
+      const name = path.posix.join(prefix, entry.name), full = path.join(dir, name);
+      if (entry.isDirectory()) { walk(name); continue; }
+      const stat = fs.lstatSync(full);
+      if (!stat.isSymbolicLink() && !stat.isFile()) throw Error("不支持的文件类型 " + full);
+      const mode = stat.isSymbolicLink() ? "120000" : stat.mode & 0o100 ? "100755" : "100644";
+      const bytes = stat.isSymbolicLink() ? fs.readlinkSync(full, { encoding: "buffer" }) : fs.readFileSync(full);
+      files.push({ path: name, mode, bytes });
+    }
+  }
+  walk("");
+  return files;
+}
+
 function listLocalPackages(root) {
   const groups = new Map();
   for (const cat of categories) {
@@ -64,35 +84,7 @@ function listLocalPackages(root) {
     if (!fs.existsSync(base)) continue;
     for (const dir of fs.readdirSync(base, { withFileTypes: true })) {
       if (!dir.isDirectory() || dir.name.startsWith(".")) continue;
-      const id = cat + "/" + dir.name,
-        files = [];
-      function walk(prefix) {
-        for (const entry of fs.readdirSync(path.join(root, id, prefix), {
-          withFileTypes: true,
-        })) {
-          if (entry.name === ".DS_Store") continue;
-          const name = path.posix.join(prefix, entry.name),
-            full = path.join(root, id, name);
-          if (entry.isDirectory()) {
-            walk(name);
-            continue;
-          }
-          const stat = fs.lstatSync(full);
-          if (!stat.isSymbolicLink() && !stat.isFile())
-            throw Error("不支持的文件类型 " + full);
-          const mode = stat.isSymbolicLink()
-            ? "120000"
-            : stat.mode & 0o100
-              ? "100755"
-              : "100644";
-          const bytes = stat.isSymbolicLink()
-            ? fs.readlinkSync(full, { encoding: "buffer" })
-            : fs.readFileSync(full);
-          files.push({ path: name, mode, bytes });
-        }
-      }
-      walk("");
-      groups.set(id, files);
+      groups.set(cat + "/" + dir.name, localPackageFiles(path.join(base, dir.name)));
     }
   }
   return groups;
@@ -113,6 +105,12 @@ export function readSnapshot(root, ref, prior) {
     if (!manifestFile || manifestFile.mode === "120000")
       throw Error(id + " 缺少普通文件 manifest.json");
     const manifest = JSON.parse(manifestFile.bytes);
+    sealedSkillPayload(manifest, files);
+    if (v4Mcp(manifest)) {
+      const recipe = files.find(file => file.path === "mcp.json" && file.mode !== "120000");
+      if (!recipe || manifest.entrypoints?.mcp !== "mcp.json") throw Error(id + " 缺少封存 MCP 配方 mcp.json");
+      validateMcpRelease(manifest, JSON.parse(recipe.bytes));
+    }
     const filesHash = packageFilesHash(files);
     const prev = legacy.get(id);
     packages.set(id, {

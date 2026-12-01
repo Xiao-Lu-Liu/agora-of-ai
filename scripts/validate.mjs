@@ -7,9 +7,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { makeCatalog, validVersion } from "./catalog.mjs";
-import { readSnapshot } from "./catalog-source.mjs";
+import { compareVersions, makeCatalog, packageFilesHash, validVersion } from "./catalog.mjs";
+import { gitJson, localPackageFiles, readSnapshot } from "./catalog-source.mjs";
 import { dependencyCategories, validatePayload } from "./resource-payloads.mjs";
+import { validAuthorAttestation } from "./author-attestation.mjs";
+import { readUpstreamSkill, sealedSkillPayload, v5Skill } from "./skill-v5.mjs";
+import { v4Mcp } from "./mcp-v4.mjs";
 
 export const DEFAULT_ADMINS = ["xiao-lu-liu", "liuxiaolu-working"];
 
@@ -116,7 +119,7 @@ function walkFiles(dir) {
 }
 
 function parseArgs(argv) {
-  const parsed = { all: false, prFiles: null, prAuthor: "", approvers: [], admins: null };
+  const parsed = { all: false, prFiles: null, prAuthor: "", prAuthorId: "", approvers: [], admins: null, appBots: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--all") parsed.all = true;
@@ -124,8 +127,13 @@ function parseArgs(argv) {
     else if (a === "--owners-file") parsed.ownersFile = argv[++i];
     else if (a === "--pr-files") parsed.prFiles = argv[++i];
     else if (a === "--pr-author") parsed.prAuthor = (argv[++i] || "").trim().toLowerCase();
+    else if (a === "--pr-author-id") parsed.prAuthorId = argv[++i] || "";
     else if (a === "--approvers") parsed.approvers = (argv[++i] || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    else if (a === "--approver-ids") parsed.approverIds = JSON.parse(argv[++i] || "{}");
     else if (a === "--admins") parsed.admins = (argv[++i] || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    else if (a === "--app-bots") parsed.appBots = (argv[++i] || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    else if (a === "--author-attestation") parsed.authorAttestation = argv[++i];
+    else if (a === "--upstream-fixtures") parsed.upstreamFixtures = argv[++i];
   }
   if (parsed.admins === null) parsed.admins = [...DEFAULT_ADMINS];
   return parsed;
@@ -298,7 +306,12 @@ function checkCycles(items) {
   for (const id of items.keys()) dfs(id, []);
 }
 
-function checkPrGovernance(parsed, items) {
+function archivedManifest(itemId, release) {
+  if (!release || !/^[0-9a-f]{40}$/.test(release.commit_sha) || !fs.existsSync(path.join(ROOT, ".git"))) return null;
+  return gitJson(ROOT, release.commit_sha, itemId + "/manifest.json");
+}
+
+function checkPrGovernance(parsed, items, released) {
   if (!parsed.prFiles) return;
   const fileList = fs.readFileSync(parsed.prFiles, "utf8");
   const changed = fileList.split(fileList.includes("\0") ? "\0" : /\r?\n/).filter(Boolean);
@@ -325,6 +338,10 @@ function checkPrGovernance(parsed, items) {
   const adminSet = new Set(parsed.admins);
   const approverSet = new Set(parsed.approvers);
   const reviewAdmins = [...approverSet].filter((a) => a !== parsed.prAuthor && adminSet.has(a));
+  const proof = parsed.authorAttestation ? readJson(parsed.authorAttestation, "author-attestation") : [];
+  const envelopes = Array.isArray(proof) ? proof : [proof];
+  const keyring = process.env.MARKET_INTAKE_PUBKEYS ? JSON.parse(process.env.MARKET_INTAKE_PUBKEYS) : {};
+  const fixtures = parsed.upstreamFixtures ? readJson(parsed.upstreamFixtures, "upstream fixtures") ?? {} : {};
   if (!reviewAdmins.length) {
     fail(`需指定审核管理员 (${parsed.admins.join(", ")}) 审阅并批准当前 PR 提交`);
   }
@@ -338,8 +355,49 @@ function checkPrGovernance(parsed, items) {
   }
 
   for (const itemId of touchedItemIds) {
-    const existingOwner = (owners[itemId] || "").toLowerCase();
     const item = items.get(itemId);
+    const prior = [...released.values()].filter(release => release.id === itemId).sort((a, b) => compareVersions(b.version, a.version))[0];
+    const old = archivedManifest(itemId, prior);
+    const existingOwner = (owners[itemId] || old?.owner_github || "").toLowerCase();
+    if (item?.manifest?.type === "skill" && !existingOwner && !v5Skill(item.manifest)) {
+      fail(`${itemId}: 新投稿 Skill 必须封存为 payload/SKILL.md`);
+    }
+    if (item?.manifest?.type === "mcp" && !existingOwner && !v4Mcp(item.manifest)) {
+      fail(`${itemId}: 新投稿 MCP 必须声明 upstream 来源`);
+    }
+    if (item?.manifest && (v5Skill(item.manifest) || v4Mcp(item.manifest))) {
+      const m = item.manifest;
+      try {
+        const files = localPackageFiles(item.absDir);
+        const payload = sealedSkillPayload(m, files);
+        const owner = m.owner_github.toLowerCase();
+        if (existingOwner && (owner !== existingOwner || (old?.owner_github_id && old.owner_github_id !== m.owner_github_id))) {
+          fail(`${itemId}: 封存资源的原维护者身份不可在更新 PR 中替换`);
+        }
+        if (!reviewAdmins.some(admin => admin !== owner)) fail(`${itemId}: 需要独立管理员批准当前提交`);
+        const direct = parsed.prAuthor === owner && (!parsed.prAuthorId || parsed.prAuthorId === m.owner_github_id);
+        const reviewed = approverSet.has(owner) && (!parsed.approverIds || parsed.approverIds[owner] === m.owner_github_id);
+        const attested = parsed.appBots.includes(parsed.prAuthor) && validAuthorAttestation(envelopes, keyring, m, files);
+        if (owner === "official" ? !existingOwner && !adminSet.has(parsed.prAuthor) : !direct && !reviewed && !attested) {
+          fail(`${itemId}: 需要作者提交、当前提交的作者批准或有效 author-attestation`);
+        }
+        if (payload && m.upstream && !errors.length) {
+          const source = readUpstreamSkill(m.upstream, fixtures);
+          if (packageFilesHash(source) !== packageFilesHash(payload)) fail(`${itemId}: 作者固定提交的文件、路径或模式与 payload 不一致`);
+        }
+        if (m.forked_from) {
+          const from = m.forked_from;
+          const release = released.get(from.id + "@" + from.version);
+          const original = release?.commit_sha === from.commit && archivedManifest(from.id, release);
+          if (!original || original.owner_github !== from.owner_github || original.license !== m.license) {
+            fail(`${itemId}: Fork 必须引用已封存版本并保留原作者与许可证`);
+          }
+        }
+      } catch (error) {
+        fail(`${itemId}: ${error.message}`);
+      }
+      continue;
+    }
     if (existingOwner) {
       const platformOwned = existingOwner === "official";
       const ownerApproved = platformOwned
@@ -399,7 +457,7 @@ for (const item of items.values()) {
   validateItem(item, taxonomy, allIds, released);
 }
 checkCycles(items);
-checkPrGovernance(opts, items);
+checkPrGovernance(opts, items, released);
 if (!errors.length) {
   try {
     makeCatalog(readSnapshot(ROOT, null, previousIndex), previousIndex?.releases ? previousIndex : null);

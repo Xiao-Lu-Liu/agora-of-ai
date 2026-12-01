@@ -47,6 +47,8 @@ export function compareVersions(a, b) {
 
 export const sha256 = (value) =>
   createHash("sha256").update(value).digest("hex");
+// Match the intake package budget so any accepted file fits in one Git blob read.
+export const maxPackageBytes = 100 * 1024 ** 2;
 export const orderId = (a, b) => cmp(a.id, b.id);
 const identity = (row) => row.id + "@" + row.version;
 const contentHash = (filesHash, lock) =>
@@ -178,7 +180,10 @@ export function makeCatalog(snapshot, previous) {
       dependency_lock: lock,
       compat: m.compat || {},
     };
-    const row = release.source ? release : { ...release, source };
+    const provenance = (m.type === "skill" && m.entrypoints?.skill === "payload/SKILL.md") || (m.type === "mcp" && m.upstream?.origin)
+      ? { ...(m.upstream ? { upstream: m.upstream } : {}), ...(m.forked_from ? { forked_from: m.forked_from } : {}) }
+      : {};
+    const row = { ...release, ...provenance, source };
     resolved.set(id, row);
     resolving.delete(id);
     history.set(key, row);

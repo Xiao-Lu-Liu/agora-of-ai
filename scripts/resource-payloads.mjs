@@ -270,7 +270,7 @@ export function validatePayload({ slug, absDir, expected }, manifest) {
   const files = Object.fromEntries(Object.entries(manifest.entrypoints)
     .map(([name, rel]) => [name, fileIn(absDir, rel, "entrypoints." + name)]));
   const file = files[entry];
-  if (entry === "skill") return skill(absDir, file);
+  if (entry === "skill") return skill(manifest.entrypoints.skill === "payload/SKILL.md" ? path.dirname(file) : absDir, file);
   if (entry === "plugin") return plugin(expected.type, file, files);
   const doc = json(file);
   check(record(doc), `${entry} 必须是对象`);

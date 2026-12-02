@@ -1408,7 +1408,8 @@
       ],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "group-templates/product-design-trio",
@@ -1438,7 +1439,8 @@
       ],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "group-templates/research-editorial-team",
@@ -1468,7 +1470,8 @@
       ],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "group-templates/six-line-large-scale-dev-team",
@@ -1504,7 +1507,8 @@
       ],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "group-templates/software-delivery-team",
@@ -1540,7 +1544,8 @@
       ],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "group-templates/solo-assistant-studio",
@@ -1558,7 +1563,8 @@
       ],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "identity-templates/architect-lead",
@@ -1570,7 +1576,8 @@
       "compat": {
         "desktop_min": "0.1.0",
         "target_id": "codex-cli"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "identity-templates/astra",
@@ -1582,7 +1589,8 @@
       "compat": {
         "desktop_min": "0.1.0",
         "target_id": "codex-cli"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "identity-templates/chief-secretary",
@@ -1594,7 +1602,8 @@
       "compat": {
         "desktop_min": "0.1.0",
         "target_id": "codex-cli"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "identity-templates/code-reviewer",
@@ -1606,7 +1615,8 @@
       "compat": {
         "desktop_min": "0.1.0",
         "target_id": "codex-cli"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "identity-templates/deepseek-flash",
@@ -1618,7 +1628,8 @@
       "compat": {
         "desktop_min": "0.1.0",
         "target_id": "claude-code-cli"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "identity-templates/fullstack-engineer",
@@ -1630,7 +1641,8 @@
       "compat": {
         "desktop_min": "0.1.0",
         "target_id": "codex-cli"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "identity-templates/neon",
@@ -1642,7 +1654,8 @@
       "compat": {
         "desktop_min": "0.1.0",
         "target_id": "antigravity-desktop"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "identity-templates/product-designer",
@@ -1654,7 +1667,8 @@
       "compat": {
         "desktop_min": "0.1.0",
         "target_id": "codex-cli"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "identity-templates/project-historian",
@@ -1666,7 +1680,8 @@
       "compat": {
         "desktop_min": "0.1.0",
         "target_id": "codex-cli"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "identity-templates/sol",
@@ -1678,7 +1693,8 @@
       "compat": {
         "desktop_min": "0.1.0",
         "target_id": "codex-cli"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "mcps/filesystem-readonly",
@@ -1691,7 +1707,8 @@
         "desktop_min": "0.1.0",
         "ai_tool_min": "1.19.0",
         "target_id": "opencode-cli"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "mcps/timezone-clock",
@@ -1705,7 +1722,8 @@
         "external_clients": [
           "claude-code"
         ]
-      }
+      },
+      "source": "official"
     },
     {
       "id": "provider-presets/anthropic",
@@ -1716,7 +1734,8 @@
       "dependency_lock": [],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "provider-presets/generic-openai",
@@ -1727,7 +1746,8 @@
       "dependency_lock": [],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "provider-presets/ollama",
@@ -1738,7 +1758,8 @@
       "dependency_lock": [],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "provider-presets/openai",
@@ -1749,7 +1770,8 @@
       "dependency_lock": [],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "provider-presets/openrouter",
@@ -1760,7 +1782,8 @@
       "dependency_lock": [],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "secretary-templates/executive-chief",
@@ -1778,7 +1801,8 @@
       ],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "secretary-templates/ops-sentinel",
@@ -1796,7 +1820,8 @@
       ],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "secretary-templates/research-curator",
@@ -1814,7 +1839,8 @@
       ],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "secretary-templates/warm-companion",
@@ -1832,7 +1858,8 @@
       ],
       "compat": {
         "desktop_min": "0.1.0"
-      }
+      },
+      "source": "official"
     },
     {
       "id": "skills/xhs-copywriting-basics",
@@ -1848,11 +1875,12 @@
         ],
         "ai_tool_min": "1.19.0",
         "target_id": "opencode-cli"
-      }
+      },
+      "source": "official"
     }
   ],
   "rollbacks": [],
-  "catalog_revision": 2,
-  "head_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
-  "generated_at": "2026-11-30T14:56:41+08:00"
+  "catalog_revision": 3,
+  "head_sha": "922f587ac19c6560bcfedc2835530e93513bc6bb",
+  "generated_at": "2026-12-01T12:03:37+08:00"
 }

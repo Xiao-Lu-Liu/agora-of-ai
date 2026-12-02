@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import zlib from "node:zlib";
 import { sha256 } from "./catalog.mjs";
 import {
   buildDeterministicZip,
@@ -13,6 +14,7 @@ import {
   packageContentSha256,
   readGitPackageTree,
   verifyReleaseAssetsManifest,
+  verifySkillZipBuffer,
 } from "./release-assets.mjs";
 
 function initGitRepo(dir) {
@@ -652,4 +654,234 @@ test("buildDeterministicZip rejects duplicate or unsafe paths", () => {
     () => buildDeterministicZip([{ path: "../escape.txt", mode: "100644", bytes: Buffer.from("a") }]),
     /不安全/,
   );
+});
+
+function buildAltCompressionZip(entries, level = 1) {
+  const sorted = [...entries].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const entry of sorted) {
+    const raw = Buffer.isBuffer(entry.bytes) ? entry.bytes : Buffer.from(entry.bytes);
+    const nameBuf = Buffer.from(entry.path, "utf8");
+    const checksum = zlib.crc32(raw) >>> 0;
+    const compressed = level === 0 ? raw : zlib.deflateRawSync(raw, { level });
+    const method = level === 0 ? 0 : 8;
+    const extAttr =
+      entry.mode === "100755" ? (0o100755 << 16) >>> 0 : entry.mode === "120000" ? (0o120777 << 16) >>> 0 : (0o100644 << 16) >>> 0;
+
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0800, 6);
+    local.writeUInt16LE(method, 8);
+    local.writeUInt16LE(0, 10);
+    local.writeUInt16LE(33, 12);
+    local.writeUInt32LE(checksum, 14);
+    local.writeUInt32LE(compressed.length, 18);
+    local.writeUInt32LE(raw.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    local.writeUInt16LE(0, 28);
+    localParts.push(local, nameBuf, compressed);
+
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE((3 << 8) | 20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0x0800, 8);
+    central.writeUInt16LE(method, 10);
+    central.writeUInt16LE(0, 12);
+    central.writeUInt16LE(33, 14);
+    central.writeUInt32LE(checksum, 16);
+    central.writeUInt32LE(compressed.length, 20);
+    central.writeUInt32LE(raw.length, 24);
+    central.writeUInt16LE(nameBuf.length, 28);
+    central.writeUInt32LE(extAttr, 38);
+    central.writeUInt32LE(offset, 42);
+    centralParts.push(central, nameBuf);
+
+    offset += local.length + nameBuf.length + compressed.length;
+  }
+  const cdBuffer = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(sorted.length, 8);
+  eocd.writeUInt16LE(sorted.length, 10);
+  eocd.writeUInt32LE(cdBuffer.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...localParts, cdBuffer, eocd]);
+}
+
+test("cross-environment audited ZIP binds registration and verification without zlib lock-in, and rejects any tampering", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agora-release-assets-crossenv-"));
+  const downloadedDir = path.join(dir, "downloaded-assets");
+  const emptyDir = path.join(dir, "empty-assets");
+  fs.mkdirSync(downloadedDir, { recursive: true });
+  fs.mkdirSync(emptyDir, { recursive: true });
+  try {
+    const git = initGitRepo(dir);
+    writeRel(
+      dir,
+      "skills/cross-skill/manifest.json",
+      JSON.stringify({
+        id: "skills/cross-skill",
+        type: "skill",
+        version: "1.0.0",
+        owner_github: "alice",
+        owner_github_id: "11",
+        license: "MIT",
+        entrypoints: { skill: "payload/SKILL.md", readme: "readme.md" },
+      }),
+    );
+    writeRel(dir, "skills/cross-skill/readme.md", "# Cross Skill\n");
+    const longSkillText = "---\nname: cross-skill\n---\n" + "alpha beta gamma delta epsilon ".repeat(40) + "\n";
+    writeRel(dir, "skills/cross-skill/payload/SKILL.md", longSkillText);
+    writeRel(dir, "skills/cross-skill/payload/assets/table.csv", "a,b\r\n1,2\r\n");
+    writeRel(dir, "skills/cross-skill/payload/assets/empty.txt", "");
+    writeRel(dir, "skills/cross-skill/payload/scripts/run.sh", "#!/bin/sh\necho hi\n", 0o755);
+
+    git("add", "-A");
+    git("commit", "-m", "add cross-env skill");
+    const commitSha = git("rev-parse", "HEAD");
+    const files = readGitPackageTree(dir, commitSha, "skills/cross-skill");
+    const contentSha = packageContentSha256(files, []);
+
+    const payload = [
+      { path: "SKILL.md", mode: "100644", bytes: Buffer.from(longSkillText) },
+      { path: "assets/empty.txt", mode: "100644", bytes: Buffer.alloc(0) },
+      { path: "assets/table.csv", mode: "100644", bytes: Buffer.from("a,b\r\n1,2\r\n") },
+      { path: "scripts/run.sh", mode: "100755", bytes: Buffer.from("#!/bin/sh\necho hi\n") },
+    ];
+
+    const localZip = buildDeterministicZip(payload);
+    // Simulate a ZIP built by a different Node/zlib encoder (different compressed size & sha256, identical uncompressed tree).
+    const altZip = buildAltCompressionZip(payload, 1);
+    assert.notEqual(sha256(altZip), sha256(localZip));
+    assert.equal(verifySkillZipBuffer(altZip, payload).ok, true);
+
+    const flatZipPath = path.join(downloadedDir, "cross-skill-1.0.0.zip");
+    fs.writeFileSync(flatZipPath, altZip);
+
+    const snapshot = {
+      repo: "shiko-ai/agora-of-ai",
+      head_sha: commitSha,
+      releases: [
+        {
+          id: "skills/cross-skill",
+          version: "1.0.0",
+          commit_sha: commitSha,
+          content_sha256: contentSha,
+          dependency_lock: [],
+          source: "community",
+        },
+      ],
+    };
+    const altReceipt = {
+      repo: "shiko-ai/agora-of-ai",
+      id: "skills/cross-skill",
+      version: "1.0.0",
+      commit_sha: commitSha,
+      release_id: 8001,
+      release_tag: makeReleaseTag("skills/cross-skill", "1.0.0", commitSha),
+      release_immutable: true,
+      asset_id: 9501,
+      asset_name: "cross-skill-1.0.0.zip",
+      size: altZip.length,
+      sha256: sha256(altZip),
+    };
+
+    // Without the audited ZIP, local re-compression mismatches the cross-env receipt.
+    assert.throws(
+      () => buildReleaseAssetsManifest({ repoRoot: dir, snapshot, scope: "github_release", receipts: [altReceipt] }),
+      /回执缺少或匹配失败/,
+    );
+
+    // With --verified-assets-dir missing the ZIP, registration MUST fail immediately.
+    assert.throws(
+      () =>
+        buildReleaseAssetsManifest({
+          repoRoot: dir,
+          snapshot,
+          scope: "github_release",
+          receipts: [altReceipt],
+          verifiedAssetsDir: emptyDir,
+        }),
+      /找不到已核 ZIP/,
+    );
+
+    // With --assets-dir (or --verified-assets-dir) pointing at the audited cross-env ZIP,
+    // registration audits the ZIP against the pinned Git tree, binds exact bytes without overwriting, and passes --verify.
+    const registered = buildReleaseAssetsManifest({
+      repoRoot: dir,
+      snapshot,
+      scope: "github_release",
+      receipts: [altReceipt],
+      assetsDir: downloadedDir,
+    });
+    assert.equal(registered.auditedAssets.length, 1);
+    assert.equal(registered.writtenAssets.length, 0);
+    assert.equal(registered.manifest.entries[0].size, altZip.length);
+    assert.equal(registered.manifest.entries[0].sha256, sha256(altZip));
+    assert.deepEqual(fs.readFileSync(flatZipPath), altZip);
+
+    const verified = verifyReleaseAssetsManifest({
+      repoRoot: dir,
+      manifest: registered.manifest,
+      assetsDir: downloadedDir,
+      receipts: [altReceipt],
+    });
+    assert.equal(verified.ok, true);
+
+    // Mismatched receipt vs audited ZIP MUST fail even though audited ZIP matches Git tree.
+    assert.throws(
+      () =>
+        buildReleaseAssetsManifest({
+          repoRoot: dir,
+          snapshot,
+          scope: "github_release",
+          receipts: [{ ...altReceipt, size: localZip.length, sha256: sha256(localZip) }],
+          verifiedAssetsDir: downloadedDir,
+        }),
+      /回执缺少或匹配失败/,
+    );
+
+    // Tamper tests: even if receipt matches a tampered ZIP, verifySkillZipBuffer MUST reject it.
+    const badByteZip = buildAltCompressionZip(
+      payload.map((p) => (p.path === "SKILL.md" ? { ...p, bytes: Buffer.from(longSkillText + "X") } : p)),
+      1,
+    );
+    assert.throws(() => verifySkillZipBuffer(badByteZip, payload), /解压长度与已审 Git 树不一致|内容与已审 Git 树不一致/);
+
+    const badModeZip = buildAltCompressionZip(
+      payload.map((p) => (p.path === "scripts/run.sh" ? { ...p, mode: "100644" } : p)),
+      1,
+    );
+    assert.throws(() => verifySkillZipBuffer(badModeZip, payload), /Unix 模式与已审 Git 树不一致/);
+
+    const extraFileZip = buildAltCompressionZip(
+      [...payload, { path: "extra.txt", mode: "100644", bytes: Buffer.from("sneaky") }],
+      1,
+    );
+    assert.throws(() => verifySkillZipBuffer(extraFileZip, payload), /ZIP 条目数与已审 Git 文件树不一致/);
+
+    const trailingZip = Buffer.concat([altZip, Buffer.from("trailing")]);
+    assert.throws(() => verifySkillZipBuffer(trailingZip, payload), /缺少标准 EOCD 或存在尾随数据/);
+
+    // Conflicting nested and flat ZIPs in assetsDir MUST fail.
+    const nestedPath = path.join(downloadedDir, "skills/cross-skill", "1.0.0", commitSha, "cross-skill-1.0.0.zip");
+    fs.mkdirSync(path.dirname(nestedPath), { recursive: true });
+    fs.writeFileSync(nestedPath, localZip);
+    assert.throws(
+      () =>
+        verifyReleaseAssetsManifest({
+          repoRoot: dir,
+          manifest: registered.manifest,
+          assetsDir: downloadedDir,
+          receipts: [altReceipt],
+        }),
+      /内容不一致的同名 ZIP/,
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

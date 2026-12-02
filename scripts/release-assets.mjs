@@ -141,6 +141,149 @@ export function buildDeterministicZip(entries) {
   return Buffer.concat([...localParts, cdBuffer, eocd]);
 }
 
+/**
+ * Pure-Node strict ZIP auditor for Skill archives.
+ * Independently parses EOCD, Central Directory, and Local File Headers, decompresses each entry,
+ * and verifies exact paths, Unix Git modes, CRC-32, raw bytes, and contiguous layout (zero gaps,
+ * zero trailing bytes, zero extra entries) against the pinned Git tree — without depending on the
+ * local host's zlib encoder producing identical compressed bytes.
+ */
+export function verifySkillZipBuffer(zipBytes, expectedPayload) {
+  check(Buffer.isBuffer(zipBytes) || zipBytes instanceof Uint8Array, "待核验 ZIP 必须为字节缓冲区");
+  const buf = Buffer.isBuffer(zipBytes) ? zipBytes : Buffer.from(zipBytes);
+  check(Array.isArray(expectedPayload) && expectedPayload.length > 0, "预期 Skill 载荷不能为空");
+  check(buf.length >= 22, "ZIP 文件长度不足");
+
+  const eocdOffset = buf.length - 22;
+  check(buf.readUInt32LE(eocdOffset) === 0x06054b50, "ZIP 尾部缺少标准 EOCD 或存在尾随数据");
+  check(buf.readUInt16LE(eocdOffset + 4) === 0 && buf.readUInt16LE(eocdOffset + 6) === 0, "不支持多分卷 ZIP");
+  const entriesDisk = buf.readUInt16LE(eocdOffset + 8);
+  const entriesTotal = buf.readUInt16LE(eocdOffset + 10);
+  const cdSize = buf.readUInt32LE(eocdOffset + 12);
+  const cdOffset = buf.readUInt32LE(eocdOffset + 16);
+  const commentLen = buf.readUInt16LE(eocdOffset + 20);
+  check(commentLen === 0, "ZIP 不允许包含注释或尾随数据");
+  check(entriesDisk === entriesTotal && entriesTotal === expectedPayload.length, "ZIP 条目数与已审 Git 文件树不一致");
+  check(cdOffset + cdSize === eocdOffset, "ZIP 中央目录偏移或长度异常");
+
+  const sortedExpected = [...expectedPayload].sort((a, b) => cmp(a.path, b.path));
+  let cdPos = cdOffset;
+  let expectedLocalPos = 0;
+  let totalRaw = 0;
+  const seen = new Set();
+
+  for (const expected of sortedExpected) {
+    check(cdPos + 46 <= eocdOffset, "ZIP 中央目录条目被截断");
+    check(buf.readUInt32LE(cdPos) === 0x02014b50, "ZIP 中央目录签名非法");
+    const versionMadeBy = buf.readUInt16LE(cdPos + 4);
+    const versionNeeded = buf.readUInt16LE(cdPos + 6);
+    const flags = buf.readUInt16LE(cdPos + 8);
+    const method = buf.readUInt16LE(cdPos + 10);
+    const modTime = buf.readUInt16LE(cdPos + 12);
+    const modDate = buf.readUInt16LE(cdPos + 14);
+    const expectedCrc = buf.readUInt32LE(cdPos + 16);
+    const compSize = buf.readUInt32LE(cdPos + 20);
+    const uncompSize = buf.readUInt32LE(cdPos + 24);
+    const nameLen = buf.readUInt16LE(cdPos + 28);
+    const extraLen = buf.readUInt16LE(cdPos + 30);
+    const fileCommentLen = buf.readUInt16LE(cdPos + 32);
+    const diskStart = buf.readUInt16LE(cdPos + 34);
+    const extAttr = buf.readUInt32LE(cdPos + 38);
+    const localOffset = buf.readUInt32LE(cdPos + 42);
+
+    check((versionMadeBy >>> 8) === 3, "ZIP 缺少 Unix 权限属性标记");
+    check(versionNeeded <= 20, "不支持的 ZIP 解压版本: " + versionNeeded);
+    check((flags & ~0x0800) === 0, "ZIP 包含不支持的标志位（加密或数据描述符）");
+    check(method === 8 || method === 0, "ZIP 包含不支持的压缩方法: " + method);
+    check(extraLen === 0 && fileCommentLen === 0 && diskStart === 0, "ZIP 不允许包含扩展字段、注释或分卷");
+    check(cdPos + 46 + nameLen <= eocdOffset, "ZIP 中央目录文件名越界");
+
+    const nameBuf = buf.subarray(cdPos + 46, cdPos + 46 + nameLen);
+    const entryPath = utf8Fatal.decode(nameBuf);
+    check(safeSkillPath(entryPath), "ZIP 条目路径不安全: " + entryPath);
+    check(!seen.has(entryPath), "ZIP 存在重复条目: " + entryPath);
+    seen.add(entryPath);
+    check(entryPath === expected.path, "ZIP 条目路径或顺序与已审 Git 树不一致: " + entryPath);
+
+    const unixMode = (extAttr >>> 16) & 0o170777;
+    const actualGitMode =
+      (unixMode & 0o170000) === 0o120000
+        ? "120000"
+        : unixMode === 0o100755
+          ? "100755"
+          : unixMode === 0o100644
+            ? "100644"
+            : null;
+    check(actualGitMode === expected.mode, "ZIP 条目 Unix 模式与已审 Git 树不一致: " + entryPath);
+
+    check(localOffset === expectedLocalPos, "ZIP 本地文件头偏移不连续或存在隐藏间隙: " + entryPath);
+    check(localOffset + 30 + nameLen + compSize <= cdOffset, "ZIP 本地文件条目越界: " + entryPath);
+    check(buf.readUInt32LE(localOffset) === 0x04034b50, "ZIP 本地文件头签名非法: " + entryPath);
+    check(buf.readUInt16LE(localOffset + 4) === versionNeeded, "ZIP 本地/中央目录版本不一致: " + entryPath);
+    check(buf.readUInt16LE(localOffset + 6) === flags, "ZIP 本地/中央目录标志位不一致: " + entryPath);
+    check(buf.readUInt16LE(localOffset + 8) === method, "ZIP 本地/中央目录压缩方法不一致: " + entryPath);
+    check(
+      buf.readUInt16LE(localOffset + 10) === modTime && buf.readUInt16LE(localOffset + 12) === modDate,
+      "ZIP 本地/中央目录时间戳不一致: " + entryPath,
+    );
+    check(buf.readUInt32LE(localOffset + 14) === expectedCrc, "ZIP 本地/中央目录 CRC 不一致: " + entryPath);
+    check(
+      buf.readUInt32LE(localOffset + 18) === compSize && buf.readUInt32LE(localOffset + 22) === uncompSize,
+      "ZIP 本地/中央目录长度不一致: " + entryPath,
+    );
+    check(
+      buf.readUInt16LE(localOffset + 26) === nameLen && buf.readUInt16LE(localOffset + 28) === 0,
+      "ZIP 本地文件头文件名或扩展字段异常: " + entryPath,
+    );
+    check(
+      buf.subarray(localOffset + 30, localOffset + 30 + nameLen).equals(nameBuf),
+      "ZIP 本地/中央目录文件名不一致: " + entryPath,
+    );
+
+    const expectedRaw = Buffer.isBuffer(expected.bytes) ? expected.bytes : Buffer.from(expected.bytes);
+    check(uncompSize === expectedRaw.length, "ZIP 条目解压长度与已审 Git 树不一致: " + entryPath);
+    totalRaw += uncompSize;
+    check(totalRaw <= maxPackageBytes, "ZIP 解压后内容超过单包字节预算");
+
+    const compData = buf.subarray(localOffset + 30 + nameLen, localOffset + 30 + nameLen + compSize);
+    let raw;
+    if (method === 0) {
+      check(compSize === uncompSize, "ZIP STORE 压缩与解压长度不一致: " + entryPath);
+      raw = compData;
+    } else {
+      raw = zlib.inflateRawSync(compData, { maxOutputLength: Math.max(1, uncompSize) });
+    }
+    check(raw.length === expectedRaw.length, "ZIP 实际解压字节数与头声明不符: " + entryPath);
+    check(crc32(raw) === expectedCrc, "ZIP 条目 CRC-32 校验失败: " + entryPath);
+    check(raw.equals(expectedRaw), "ZIP 条目内容与已审 Git 树不一致: " + entryPath);
+
+    expectedLocalPos = localOffset + 30 + nameLen + compSize;
+    cdPos += 46 + nameLen;
+  }
+
+  check(expectedLocalPos === cdOffset, "ZIP 本地文件区与中央目录之间存在未引用字节");
+  check(cdPos === eocdOffset, "ZIP 中央目录末尾存在多余字节");
+
+  return { ok: true, entryCount: sortedExpected.length, size: buf.length, sha256: sha256(buf) };
+}
+
+function resolveExistingZipPath(dir, id, version, commitSha, filename) {
+  if (!dir) return null;
+  const nested = path.join(dir, id, version, commitSha, filename);
+  const flat = path.join(dir, filename);
+  const hasNested = fs.existsSync(nested);
+  const hasFlat = fs.existsSync(flat);
+  if (hasNested && hasFlat && path.resolve(nested) !== path.resolve(flat)) {
+    const a = fs.readFileSync(nested);
+    const b = fs.readFileSync(flat);
+    check(a.equals(b), "assets-dir 中同时存在内容不一致的同名 ZIP 文件: " + nested + " vs " + flat);
+    return nested;
+  }
+  if (hasNested) return nested;
+  if (hasFlat) return flat;
+  return null;
+}
+
 function gitRaw(repoRoot, args, encoding = "utf8") {
   return execFileSync("git", ["--no-replace-objects", ...args], {
     cwd: repoRoot,
@@ -403,7 +546,7 @@ function findReceipt(receipts, repoSlug, id, version, commitSha) {
 }
 
 /**
- * Build a verifiable asset mapping entry (and optional deterministic ZIP bytes)
+ * Build a verifiable asset mapping entry (and optional deterministic or audited ZIP bytes)
  * for a single sealed release from its pinned Git tree.
  */
 export function buildReleaseAssetEntry({
@@ -412,6 +555,9 @@ export function buildReleaseAssetEntry({
   release,
   receipts = null,
   scope = "local_dry_run",
+  verifiedZipBytes = null,
+  verifiedAssetsDir = null,
+  reuseAssetsDir = null,
 }) {
   check(scope === "local_dry_run" || scope === "github_release", "scope 必须为 local_dry_run 或 github_release");
   if (scope === "local_dry_run") {
@@ -458,7 +604,34 @@ export function buildReleaseAssetEntry({
     if (plan.kind === "skill_zip") {
       const slug = release.id.split("/")[1];
       const filename = `${slug}-${release.version}.zip`;
-      const zipBytes = buildDeterministicZip(plan.payload);
+      let zipBytes;
+      let auditedAssetPath = null;
+      if (verifiedZipBytes != null) {
+        verifySkillZipBuffer(verifiedZipBytes, plan.payload);
+        zipBytes = Buffer.isBuffer(verifiedZipBytes) ? verifiedZipBytes : Buffer.from(verifiedZipBytes);
+      } else if (verifiedAssetsDir) {
+        const existingPath = resolveExistingZipPath(verifiedAssetsDir, release.id, release.version, release.commit_sha, filename);
+        check(
+          existingPath,
+          "在 --verified-assets-dir 中找不到已核 ZIP 文件: " + path.join(verifiedAssetsDir, release.id, release.version, release.commit_sha, filename),
+        );
+        const diskBytes = fs.readFileSync(existingPath);
+        verifySkillZipBuffer(diskBytes, plan.payload);
+        zipBytes = diskBytes;
+        auditedAssetPath = existingPath;
+      } else if (reuseAssetsDir) {
+        const existingPath = resolveExistingZipPath(reuseAssetsDir, release.id, release.version, release.commit_sha, filename);
+        if (existingPath) {
+          const diskBytes = fs.readFileSync(existingPath);
+          verifySkillZipBuffer(diskBytes, plan.payload);
+          zipBytes = diskBytes;
+          auditedAssetPath = existingPath;
+        } else {
+          zipBytes = buildDeterministicZip(plan.payload);
+        }
+      } else {
+        zipBytes = buildDeterministicZip(plan.payload);
+      }
       const zipSize = zipBytes.length;
       const zipSha256 = sha256(zipBytes);
       const releaseTag = makeReleaseTag(release.id, release.version, release.commit_sha);
@@ -476,12 +649,19 @@ export function buildReleaseAssetEntry({
           receipt,
           release.id + "@" + release.version + "@" + release.commit_sha + " 处于 github_release 模式但缺少匹配仓库与完整三元组的上传回执",
         );
+        const crossEnvHint =
+          verifiedZipBytes == null && !auditedAssetPath
+            ? "（若 ZIP 由不同 Node/zlib 环境构建，请通过 --assets-dir 或 --verified-assets-dir 传入已核 ZIP）"
+            : "";
         check(Number.isSafeInteger(receipt.release_id) && receipt.release_id > 0, "回执缺少合法正整数 release_id");
         check(Number.isSafeInteger(receipt.asset_id) && receipt.asset_id > 0, "回执缺少合法正整数 asset_id");
         check(typeof receipt.release_tag === "string" && receipt.release_tag === releaseTag, "回执缺少或匹配失败 release_tag");
         check(typeof receipt.asset_name === "string" && receipt.asset_name === filename, "回执缺少或匹配失败 asset_name");
-        check(Number.isSafeInteger(receipt.size) && receipt.size === zipSize, "回执缺少或匹配失败 size");
-        check(typeof receipt.sha256 === "string" && SHA64.test(receipt.sha256) && receipt.sha256 === zipSha256, "回执缺少或匹配失败 sha256");
+        check(Number.isSafeInteger(receipt.size) && receipt.size === zipSize, "回执缺少或匹配失败 size" + crossEnvHint);
+        check(
+          typeof receipt.sha256 === "string" && SHA64.test(receipt.sha256) && receipt.sha256 === zipSha256,
+          "回执缺少或匹配失败 sha256" + crossEnvHint,
+        );
         check(typeof receipt.release_immutable === "boolean", "回执缺少布尔字段 release_immutable");
 
         releaseId = receipt.release_id;
@@ -520,6 +700,7 @@ export function buildReleaseAssetEntry({
           },
         },
         zipBytes,
+        auditedAssetPath,
       };
     }
 
@@ -600,6 +781,7 @@ export function buildReleaseAssetsManifest({
   receipts = null,
   scope = "local_dry_run",
   assetsDir = null,
+  verifiedAssetsDir = null,
   generatedAt = new Date().toISOString(),
 }) {
   check(scope === "local_dry_run" || scope === "github_release", "scope 必须为 local_dry_run 或 github_release");
@@ -617,16 +799,39 @@ export function buildReleaseAssetsManifest({
   const repoSlug = normalizeRepoSlug(repo || snapshot?.repo || releases[0]?.repo || releases[0]?.repo_url || "shiko-ai/agora-of-ai");
   const entries = [];
   const writtenAssets = [];
+  const auditedAssets = [];
+  const zipBuffers = new Map();
 
   const ordered = [...releases].sort(
     (a, b) => cmp(a.id, b.id) || cmp(a.version, b.version) || cmp(a.commit_sha, b.commit_sha),
   );
 
   for (const row of ordered) {
-    const built = buildReleaseAssetEntry({ repoRoot, repo: repoSlug, release: row, receipts, scope });
+    const built = buildReleaseAssetEntry({
+      repoRoot,
+      repo: repoSlug,
+      release: row,
+      receipts,
+      scope,
+      verifiedAssetsDir,
+      reuseAssetsDir: scope === "github_release" ? assetsDir : null,
+    });
     if (!built) continue;
     entries.push(built.entry);
-    if (built.zipBytes && assetsDir) {
+    if (built.zipBytes) {
+      zipBuffers.set(`${row.id}@${row.version}@${row.commit_sha}`, built.zipBytes);
+    }
+    if (built.auditedAssetPath) {
+      auditedAssets.push({
+        id: row.id,
+        version: row.version,
+        commit_sha: row.commit_sha,
+        filename: built.entry.filename,
+        path: built.auditedAssetPath,
+        size: built.entry.size,
+        sha256: built.entry.sha256,
+      });
+    } else if (built.zipBytes && assetsDir) {
       const targetDir = path.join(assetsDir, row.id, row.version, row.commit_sha);
       fs.mkdirSync(targetDir, { recursive: true });
       const targetFile = path.join(targetDir, built.entry.filename);
@@ -655,10 +860,18 @@ export function buildReleaseAssetsManifest({
       entries,
     },
     writtenAssets,
+    auditedAssets,
+    zipBuffers,
   };
 }
 
-export function verifyReleaseAssetsManifest({ repoRoot, manifest, assetsDir = null, receipts = null }) {
+export function verifyReleaseAssetsManifest({
+  repoRoot,
+  manifest,
+  assetsDir = null,
+  verifiedAssetsDir = null,
+  receipts = null,
+}) {
   check(manifest?.schema_version === SCHEMA_VERSION && manifest?.format === FORMAT_ID, "不支持的 release-assets 协议版本");
   check(REPO_SLUG.test(manifest.repo || ""), "顶层 repo 非法");
   check(manifest.scope === "local_dry_run" || manifest.scope === "github_release", "顶层 scope 非法");
@@ -672,6 +885,7 @@ export function verifyReleaseAssetsManifest({ repoRoot, manifest, assetsDir = nu
     check(Array.isArray(receipts) && receipts.length > 0, "github_release 映射校验必须提供外部上传回执 (--receipts)");
   }
 
+  const zipDir = verifiedAssetsDir || assetsDir;
   const verified = [];
   const seenKeys = new Set();
 
@@ -680,6 +894,20 @@ export function verifyReleaseAssetsManifest({ repoRoot, manifest, assetsDir = nu
     const key = `${entry.id}@${entry.version}@${entry.commit_sha}`;
     check(!seenKeys.has(key), "存在重复发行映射条目: " + key);
     seenKeys.add(key);
+
+    let diskBytes = null;
+    if (entry.kind === "skill_zip" && zipDir) {
+      const filePath = resolveExistingZipPath(zipDir, entry.id, entry.version, entry.commit_sha, entry.filename);
+      check(
+        filePath,
+        "找不到待校验的 ZIP 资产文件: " + path.join(zipDir, entry.id, entry.version, entry.commit_sha, entry.filename),
+      );
+      diskBytes = fs.readFileSync(filePath);
+      check(
+        diskBytes.length === entry.size && sha256(diskBytes) === entry.sha256,
+        "磁盘 ZIP 文件字节或 SHA-256 与映射不符: " + filePath,
+      );
+    }
 
     const rebuilt = buildReleaseAssetEntry({
       repoRoot,
@@ -694,19 +922,17 @@ export function verifyReleaseAssetsManifest({ repoRoot, manifest, assetsDir = nu
       },
       receipts: manifest.scope === "github_release" ? receipts : null,
       scope: manifest.scope,
+      verifiedZipBytes: diskBytes,
     });
     check(rebuilt && rebuilt.entry.kind === entry.kind, "条目类型与 Git 树不符: " + key);
     check(JSON.stringify(rebuilt.entry) === JSON.stringify(entry), "映射条目与从 Git 树及外部回执重建结果不一致: " + key);
 
-    if (entry.kind === "skill_zip" && assetsDir) {
-      const candidateA = path.join(assetsDir, entry.id, entry.version, entry.commit_sha, entry.filename);
-      const candidateB = path.join(assetsDir, entry.filename);
-      const filePath = fs.existsSync(candidateA) ? candidateA : candidateB;
-      check(fs.existsSync(filePath), "找不到待校验的 ZIP 资产文件: " + candidateA);
-      const diskBytes = fs.readFileSync(filePath);
-      check(diskBytes.length === entry.size && sha256(diskBytes) === entry.sha256, "磁盘 ZIP 文件字节或 SHA-256 与映射不符: " + filePath);
-    }
-    verified.push({ key, kind: entry.kind, size: entry.size ?? entry.archive?.size ?? 0, sha256: entry.sha256 ?? entry.archive?.sha256 ?? "" });
+    verified.push({
+      key,
+      kind: entry.kind,
+      size: entry.size ?? entry.archive?.size ?? 0,
+      sha256: entry.sha256 ?? entry.archive?.sha256 ?? "",
+    });
   }
   return { ok: true, count: verified.length, verified };
 }
@@ -731,6 +957,8 @@ function main() {
   const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const opts = parseCli(process.argv.slice(2));
   const repoRoot = path.resolve(opts.repo || defaultRoot);
+  const assetsDir = opts["assets-dir"] ? path.resolve(opts["assets-dir"]) : null;
+  const verifiedAssetsDir = opts["verified-assets-dir"] ? path.resolve(opts["verified-assets-dir"]) : null;
 
   if (opts.verify) {
     check(opts.in, "--verify 模式必须指定 --in <release-assets.json>");
@@ -739,7 +967,8 @@ function main() {
     const result = verifyReleaseAssetsManifest({
       repoRoot,
       manifest,
-      assetsDir: opts["assets-dir"] ? path.resolve(opts["assets-dir"]) : null,
+      assetsDir,
+      verifiedAssetsDir,
       receipts: Array.isArray(verifyReceipts) ? verifyReceipts : verifyReceipts?.receipts || null,
     });
     console.log(JSON.stringify(result, null, 2));
@@ -749,8 +978,7 @@ function main() {
   const snapshotPath = path.resolve(opts.snapshot || path.join(repoRoot, "manifest.json"));
   const snapshot = JSON.parse(fs.readFileSync(snapshotPath, "utf8"));
   const receipts = opts.receipts ? JSON.parse(fs.readFileSync(path.resolve(opts.receipts), "utf8")) : null;
-  const assetsDir = opts["assets-dir"] ? path.resolve(opts["assets-dir"]) : null;
-  const { manifest, writtenAssets } = buildReleaseAssetsManifest({
+  const { manifest, writtenAssets, auditedAssets, zipBuffers } = buildReleaseAssetsManifest({
     repoRoot,
     snapshot,
     repo: opts["repo-slug"] || null,
@@ -760,6 +988,7 @@ function main() {
     receipts: Array.isArray(receipts) ? receipts : receipts?.receipts || null,
     scope: opts.scope || "local_dry_run",
     assetsDir,
+    verifiedAssetsDir,
   });
 
   if (opts.out) {
@@ -770,20 +999,38 @@ function main() {
   if (opts["zip-out"]) {
     const zipEntries = manifest.entries.filter((e) => e.kind === "skill_zip");
     check(zipEntries.length === 1, "--zip-out 仅适用于单条 skill_zip 生成");
-    const single = buildReleaseAssetEntry({
-      repoRoot,
-      repo: manifest.repo,
-      release: zipEntries[0],
-      scope: "local_dry_run",
-    });
+    const e = zipEntries[0];
+    const zipBytes = zipBuffers.get(`${e.id}@${e.version}@${e.commit_sha}`);
+    check(zipBytes, "缺少待输出的 ZIP 字节");
     const zipOut = path.resolve(opts["zip-out"]);
     fs.mkdirSync(path.dirname(zipOut), { recursive: true });
-    fs.writeFileSync(zipOut, single.zipBytes);
+    fs.writeFileSync(zipOut, zipBytes);
   }
-  console.log(JSON.stringify({ ok: true, scope: manifest.scope, entry_count: manifest.entry_count, written_assets: writtenAssets }, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        ok: true,
+        scope: manifest.scope,
+        entry_count: manifest.entry_count,
+        written_assets: writtenAssets,
+        audited_assets: auditedAssets,
+      },
+      null,
+      2,
+    ),
+  );
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const isDirectRun = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  }
+})();
+
+if (isDirectRun) {
   try {
     main();
   } catch (err) {

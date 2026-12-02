@@ -31,6 +31,47 @@ git(root, ["merge-base", "--is-ancestor", index.head_sha, revision]);
 
 // Rebuild the authoritative catalog purely from Git first-parent history without trusting checked-in manifest.json.
 const watchedPaths = [...categories, "taxonomy.json", "rollbacks.json"];
+const canonicalCatalogBody = (catalog, normalizeLegacySource = false) => ({
+  taxonomy_sha: catalog.taxonomy_sha,
+  item_count: catalog.item_count,
+  items: catalog.items,
+  releases: normalizeLegacySource
+    ? (catalog.releases || []).map(release => ({ ...release, source: release.source ?? "official" }))
+    : catalog.releases,
+  rollbacks: catalog.rollbacks,
+});
+
+function isLegitimateSourceBackfill(commit, rebuilt) {
+  const manifestChanged = git(root, ["diff", "--name-only", commit + "^1", commit, "--", "manifest.json"]).trim();
+  if (!manifestChanged) return null;
+  const parentCommit = git(root, ["rev-parse", "--verify", commit + "^1^{commit}"]).trim();
+  const parentManifest = gitJson(root, parentCommit, "manifest.json");
+  const commitManifest = gitJson(root, commit, "manifest.json");
+  if (!parentManifest || !commitManifest) return null;
+  if (!Array.isArray(parentManifest.releases) || !parentManifest.releases.some(r => !r.source)) return null;
+  if (!Array.isArray(commitManifest.releases) || !commitManifest.releases.every(r => typeof r.source === "string")) return null;
+  if (parentManifest.catalog_revision !== rebuilt.catalog_revision || parentManifest.head_sha !== rebuilt.head_sha) return null;
+  if (JSON.stringify(canonicalCatalogBody(parentManifest, true)) !== JSON.stringify(canonicalCatalogBody(rebuilt, false))) {
+    return null;
+  }
+  const migrated = makeCatalog(readSnapshot(root, parentCommit, parentManifest), parentManifest);
+  if (
+    migrated.catalog_revision !== rebuilt.catalog_revision + 1 ||
+    migrated.head_sha !== parentCommit ||
+    JSON.stringify(canonicalCatalogBody(migrated, false)) !== JSON.stringify(canonicalCatalogBody(rebuilt, false))
+  ) {
+    return null;
+  }
+  if (
+    commitManifest.catalog_revision !== migrated.catalog_revision ||
+    commitManifest.head_sha !== migrated.head_sha ||
+    JSON.stringify(canonicalCatalogBody(commitManifest, false)) !== JSON.stringify(canonicalCatalogBody(migrated, false))
+  ) {
+    return null;
+  }
+  return migrated;
+}
+
 const [anchor] = git(root, ["log", "--first-parent", "--reverse", "--format=%H", revision, "--", "taxonomy.json"])
   .trim()
   .split(/\s+/)
@@ -42,9 +83,13 @@ const historyCommits = git(root, ["rev-list", "--first-parent", "--reverse", anc
   .split(/\s+/)
   .filter(Boolean);
 for (const commit of historyCommits) {
-  if (commit === revision) break;
   const changed = git(root, ["diff", "--name-only", commit + "^1", commit, "--", ...watchedPaths]).trim();
-  if (!changed) continue;
+  if (!changed) {
+    const migrated = isLegitimateSourceBackfill(commit, rebuilt);
+    if (migrated) rebuilt = migrated;
+    continue;
+  }
+  if (commit === revision) break;
   try {
     rebuilt = makeCatalog(readSnapshot(root, commit, rebuilt), rebuilt);
   } catch (error) {

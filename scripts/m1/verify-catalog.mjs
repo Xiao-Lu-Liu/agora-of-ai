@@ -25,9 +25,23 @@ const index = gitJson(root, revision, "manifest.json");
 const owners = gitJson(root, revision, "owners.json");
 assert.ok(index, `MISSING_MANIFEST: manifest.json not found at ${revision}`);
 assert.ok(owners, `MISSING_OWNERS: owners.json not found at ${revision}`);
-assert.equal(index.repo, "shiko-ai/agora-of-ai");
+const FROZEN_REPO = "shiko-ai/agora-of-ai";
+const FROZEN_MIRROR_BASE_URL = "";
+
+assert.equal(index.repo, FROZEN_REPO);
 assert.equal(index.taxonomy_sha, sha256(git(root, ["show", revision + ":taxonomy.json"], null)).slice(0, 16));
 git(root, ["merge-base", "--is-ancestor", index.head_sha, revision]);
+
+// Frozen M1 verification is determined strictly by Git history and the frozen contract,
+// independent of publisher-side MIRROR_BASE_URL / MARKET_REPO environment variables.
+function readFrozenSnapshot(ref, prior) {
+  const snapshot = readSnapshot(root, ref, prior);
+  return {
+    ...snapshot,
+    repo: FROZEN_REPO,
+    mirror: FROZEN_MIRROR_BASE_URL,
+  };
+}
 
 // Rebuild the authoritative catalog purely from Git first-parent history without trusting checked-in manifest.json.
 const watchedPaths = [...categories, "taxonomy.json", "rollbacks.json"];
@@ -79,7 +93,7 @@ function isLegitimateSourceBackfill(commit, rebuilt) {
   if (!deepEq(canonicalCatalogBody(parentManifest, true), canonicalCatalogBody(rebuilt, false))) {
     return null;
   }
-  const migrated = makeCatalog(readSnapshot(root, parentCommit, parentManifest), parentManifest);
+  const migrated = makeCatalog(readFrozenSnapshot(parentCommit, parentManifest), parentManifest);
   if (
     migrated.catalog_revision !== rebuilt.catalog_revision + 1 ||
     migrated.head_sha !== parentCommit ||
@@ -102,7 +116,7 @@ const [anchor] = git(root, ["log", "--first-parent", "--reverse", "--format=%H",
   .split(/\s+/)
   .filter(Boolean);
 assert.ok(anchor, `MISSING_TAXONOMY_ANCHOR: cannot locate initial taxonomy.json commit before ${revision}`);
-let rebuilt = makeCatalog(readSnapshot(root, anchor, null), null);
+let rebuilt = makeCatalog(readFrozenSnapshot(anchor, null), null);
 let sourceBackfillDone = false;
 const historyCommits = git(root, ["rev-list", "--first-parent", "--reverse", anchor + ".." + revision])
   .trim()
@@ -133,13 +147,13 @@ for (const commit of historyCommits) {
   }
   if (commit === revision) break;
   try {
-    rebuilt = makeCatalog(readSnapshot(root, commit, rebuilt), rebuilt);
+    rebuilt = makeCatalog(readFrozenSnapshot(commit, rebuilt), rebuilt);
   } catch (error) {
     if (error.code || error.status !== undefined) throw error;
   }
 }
 // An invalid intermediate commit may have been reverted. The requested tree must itself be valid.
-rebuilt = makeCatalog(readSnapshot(root, revision, rebuilt), rebuilt);
+rebuilt = makeCatalog(readFrozenSnapshot(revision, rebuilt), rebuilt);
 // Only the frozen pre-backfill M1 index (all releases lacking explicit source) may omit release.source.
 const allowLegacyPreSource = !sourceBackfillDone && isLegacyPreSourceReleases(index);
 const fixedReleases = allowLegacyPreSource

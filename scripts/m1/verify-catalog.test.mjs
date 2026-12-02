@@ -12,8 +12,11 @@ const REV2_SHA = "922f587ac19c6560bcfedc2835530e93513bc6bb";
 const REV3_SHA = "fdb8dd46b43e8bc7cffd2e63f212fbfc1703ae67";
 const CONTENT_SHA = "fd254a04ec9ed90aac806a6300038544fb2b52ed";
 
-function runVerify(repo, ref) {
-  return spawnSync(process.execPath, [verifyScript, "--repo", repo, ref], { encoding: "utf8" });
+function runVerify(repo, ref, extraEnv = {}) {
+  return spawnSync(process.execPath, [verifyScript, "--repo", repo, ref], {
+    encoding: "utf8",
+    env: { ...process.env, ...extraEnv },
+  });
 }
 
 async function makeClone(t) {
@@ -39,12 +42,22 @@ test("verify-catalog verifies frozen rev-2 (922f587) and Actions source-backfill
   assert.equal(rev2Out.head_sha, CONTENT_SHA);
   assert.equal(rev2Out.item_count, 28);
 
-  const rev3 = runVerify(clone, REV3_SHA);
+  const rev3 = runVerify(clone, REV3_SHA, { MIRROR_BASE_URL: "" });
   assert.equal(rev3.status, 0, rev3.stderr);
   const rev3Out = JSON.parse(rev3.stdout);
   assert.equal(rev3Out.catalog_revision, 3);
   assert.equal(rev3Out.head_sha, REV2_SHA);
   assert.equal(rev3Out.item_count, 28);
+
+  // Publisher environment variables must NOT pollute frozen M1 verification.
+  const rev3WithEnv = runVerify(clone, REV3_SHA, {
+    MIRROR_BASE_URL: "https://mirror.example.test",
+    MARKET_REPO: "other/fork",
+  });
+  assert.equal(rev3WithEnv.status, 0, rev3WithEnv.stderr);
+  const rev3WithEnvOut = JSON.parse(rev3WithEnv.stdout);
+  assert.equal(rev3WithEnvOut.catalog_revision, 3);
+  assert.equal(rev3WithEnvOut.head_sha, REV2_SHA);
 });
 
 test("verify-catalog rejects tampered catalog_revision, stale/index head_sha, and unbuilt bumps on rev-3", { timeout: 120_000 }, async t => {
@@ -201,7 +214,7 @@ test("verify-catalog rejects post-migration source drop, repeated backfill bump,
   await writeFile(manifestPath, JSON.stringify({ ...rev3Manifest, mirror_base_url: "https://mirror.invalid" }, null, 2) + "\n");
   git(["add", "manifest.json"]);
   git(["commit", "-m", "Tamper mirror_base_url after migration"]);
-  const badMirror = runVerify(clone, "HEAD");
+  const badMirror = runVerify(clone, "HEAD", { MIRROR_BASE_URL: "https://mirror.invalid" });
   assert.notEqual(badMirror.status, 0);
   assert.match(badMirror.stderr, /CATALOG_OUT_OF_DATE/);
 });

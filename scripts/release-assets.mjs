@@ -199,22 +199,18 @@ export function verifySkillZipBuffer(zipBytes, expectedPayload) {
     check(cdPos + 46 + nameLen <= eocdOffset, "ZIP 中央目录文件名越界");
 
     const nameBuf = buf.subarray(cdPos + 46, cdPos + 46 + nameLen);
-    const entryPath = utf8Fatal.decode(nameBuf);
-    check(safeSkillPath(entryPath), "ZIP 条目路径不安全: " + entryPath);
-    check(!seen.has(entryPath), "ZIP 存在重复条目: " + entryPath);
-    seen.add(entryPath);
-    check(entryPath === expected.path, "ZIP 条目路径或顺序与已审 Git 树不一致: " + entryPath);
+    check(safeSkillPath(expected.path), "预期 Skill 路径不安全: " + expected.path);
+    const expectedNameBuf = Buffer.from(expected.path, "utf8");
+    check(nameBuf.equals(expectedNameBuf), "ZIP 条目文件名原字节与已审 Git 树不一致: " + expected.path);
+    check(!seen.has(expected.path), "ZIP 存在重复条目: " + expected.path);
+    seen.add(expected.path);
+    const entryPath = expected.path;
 
-    const unixMode = (extAttr >>> 16) & 0o170777;
-    const actualGitMode =
-      (unixMode & 0o170000) === 0o120000
-        ? "120000"
-        : unixMode === 0o100755
-          ? "100755"
-          : unixMode === 0o100644
-            ? "100644"
-            : null;
-    check(actualGitMode === expected.mode, "ZIP 条目 Unix 模式与已审 Git 树不一致: " + entryPath);
+    const expectedExtAttr = unixExternalAttr(expected.mode);
+    check(
+      extAttr === expectedExtAttr,
+      "ZIP 条目 Unix 模式与已审 Git 树不一致: " + entryPath + " (0o" + (extAttr >>> 16).toString(8) + ")",
+    );
 
     check(localOffset === expectedLocalPos, "ZIP 本地文件头偏移不连续或存在隐藏间隙: " + entryPath);
     check(localOffset + 30 + nameLen + compSize <= cdOffset, "ZIP 本地文件条目越界: " + entryPath);
@@ -251,7 +247,12 @@ export function verifySkillZipBuffer(zipBytes, expectedPayload) {
       check(compSize === uncompSize, "ZIP STORE 压缩与解压长度不一致: " + entryPath);
       raw = compData;
     } else {
-      raw = zlib.inflateRawSync(compData, { maxOutputLength: Math.max(1, uncompSize) });
+      const inflated = zlib.inflateRawSync(compData, { info: true, maxOutputLength: Math.max(1, uncompSize) });
+      check(
+        inflated.engine.bytesWritten === compSize,
+        "ZIP DEFLATE 压缩流存在未消耗尾随字节: " + entryPath + " (" + inflated.engine.bytesWritten + " != " + compSize + ")",
+      );
+      raw = inflated.buffer;
     }
     check(raw.length === expectedRaw.length, "ZIP 实际解压字节数与头声明不符: " + entryPath);
     check(crc32(raw) === expectedCrc, "ZIP 条目 CRC-32 校验失败: " + entryPath);

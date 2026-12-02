@@ -885,3 +885,115 @@ test("cross-environment audited ZIP binds registration and verification without 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("verifySkillZipBuffer accepts U+FEFF filenames, rejects special Unix mode bits, and rejects smuggled DEFLATE trailing bytes", () => {
+  // 1. Leading U+FEFF attachment filename round-trips cleanly between buildDeterministicZip and verifySkillZipBuffer.
+  const bomPayload = [
+    { path: "SKILL.md", mode: "100644", bytes: Buffer.from("---\nname: bom-demo\n---\n# BOM\n") },
+    { path: "\uFEFFnotes.txt", mode: "100644", bytes: Buffer.from("leading bom filename\n") },
+    { path: "scripts/run.sh", mode: "100755", bytes: Buffer.from("#!/bin/sh\necho ok\n") },
+    { path: "alias.md", mode: "120000", bytes: Buffer.from("SKILL.md") },
+  ];
+  const bomZip = buildDeterministicZip(bomPayload);
+  assert.equal(verifySkillZipBuffer(bomZip, bomPayload).ok, true);
+
+  // Helper to build a custom ZIP with arbitrary external_attr or smuggled trailing DEFLATE bytes.
+  const makeCustomZip = (items) => {
+    const sorted = [...items].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+    for (const item of sorted) {
+      const raw = Buffer.from(item.bytes);
+      const nameBuf = Buffer.from(item.path, "utf8");
+      const checksum = zlib.crc32(raw) >>> 0;
+      const baseComp = zlib.deflateRawSync(raw, { level: 9 });
+      const compressed = item.trailingDeflate ? Buffer.concat([baseComp, Buffer.from(item.trailingDeflate)]) : baseComp;
+      const extAttr = item.extAttr >>> 0;
+
+      const local = Buffer.alloc(30);
+      local.writeUInt32LE(0x04034b50, 0);
+      local.writeUInt16LE(20, 4);
+      local.writeUInt16LE(0x0800, 6);
+      local.writeUInt16LE(8, 8);
+      local.writeUInt16LE(0, 10);
+      local.writeUInt16LE(33, 12);
+      local.writeUInt32LE(checksum, 14);
+      local.writeUInt32LE(compressed.length, 18);
+      local.writeUInt32LE(raw.length, 22);
+      local.writeUInt16LE(nameBuf.length, 26);
+      localParts.push(local, nameBuf, compressed);
+
+      const central = Buffer.alloc(46);
+      central.writeUInt32LE(0x02014b50, 0);
+      central.writeUInt16LE((3 << 8) | 20, 4);
+      central.writeUInt16LE(20, 6);
+      central.writeUInt16LE(0x0800, 8);
+      central.writeUInt16LE(8, 10);
+      central.writeUInt16LE(0, 12);
+      central.writeUInt16LE(33, 14);
+      central.writeUInt32LE(checksum, 16);
+      central.writeUInt32LE(compressed.length, 20);
+      central.writeUInt32LE(raw.length, 24);
+      central.writeUInt16LE(nameBuf.length, 28);
+      central.writeUInt32LE(extAttr, 38);
+      central.writeUInt32LE(offset, 42);
+      centralParts.push(central, nameBuf);
+      offset += local.length + nameBuf.length + compressed.length;
+    }
+    const cd = Buffer.concat(centralParts);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(sorted.length, 8);
+    eocd.writeUInt16LE(sorted.length, 10);
+    eocd.writeUInt32LE(cd.length, 12);
+    eocd.writeUInt32LE(offset, 16);
+    return Buffer.concat([...localParts, cd, eocd]);
+  };
+
+  // 2. Special permission bits (setuid 04000, setgid 02000, sticky 01000), non-canonical symlink mode, and low-16-bit flags MUST fail.
+  const basePayload = [
+    { path: "SKILL.md", mode: "100644", bytes: Buffer.from("# Skill\n") },
+    { path: "run.sh", mode: "100755", bytes: Buffer.from("#!/bin/sh\n") },
+    { path: "link.md", mode: "120000", bytes: Buffer.from("SKILL.md") },
+  ];
+  for (const [label, patch] of [
+    ["setuid-exec", { target: "run.sh", extAttr: (0o104755 << 16) >>> 0 }],
+    ["setgid-file", { target: "SKILL.md", extAttr: (0o102644 << 16) >>> 0 }],
+    ["sticky-file", { target: "SKILL.md", extAttr: (0o101644 << 16) >>> 0 }],
+    ["non-canonical-symlink", { target: "link.md", extAttr: (0o120755 << 16) >>> 0 }],
+    ["nonzero-dos-low-bits", { target: "SKILL.md", extAttr: ((0o100644 << 16) | 0x0001) >>> 0 }],
+  ]) {
+    const zip = makeCustomZip(
+      basePayload.map((p) => ({
+        ...p,
+        extAttr:
+          p.path === patch.target
+            ? patch.extAttr
+            : p.mode === "100755"
+              ? (0o100755 << 16) >>> 0
+              : p.mode === "120000"
+                ? (0o120777 << 16) >>> 0
+                : (0o100644 << 16) >>> 0,
+      })),
+    );
+    assert.throws(() => verifySkillZipBuffer(zip, basePayload), /Unix 模式与已审 Git 树不一致/, `expected ${label} to be rejected`);
+  }
+
+  // 3. Smuggled unconsumed trailing bytes inside a DEFLATE stream MUST fail (for both non-empty and 0-byte files).
+  const smugglePayload = [
+    { path: "SKILL.md", mode: "100644", bytes: Buffer.from("# Skill\n") },
+    { path: "empty.txt", mode: "100644", bytes: Buffer.alloc(0) },
+  ];
+  const smuggledNonEmpty = makeCustomZip([
+    { ...smugglePayload[0], extAttr: (0o100644 << 16) >>> 0, trailingDeflate: "SMUGGLED" },
+    { ...smugglePayload[1], extAttr: (0o100644 << 16) >>> 0 },
+  ]);
+  assert.throws(() => verifySkillZipBuffer(smuggledNonEmpty, smugglePayload), /DEFLATE 压缩流存在未消耗尾随字节/);
+
+  const smuggledEmpty = makeCustomZip([
+    { ...smugglePayload[0], extAttr: (0o100644 << 16) >>> 0 },
+    { ...smugglePayload[1], extAttr: (0o100644 << 16) >>> 0, trailingDeflate: Buffer.from([0x00]) },
+  ]);
+  assert.throws(() => verifySkillZipBuffer(smuggledEmpty, smugglePayload), /DEFLATE 压缩流存在未消耗尾随字节/);
+});

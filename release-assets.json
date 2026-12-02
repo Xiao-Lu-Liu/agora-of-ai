@@ -1,0 +1,1223 @@
+{
+  "schema_version": "1.0",
+  "format": "agora-release-assets-v1",
+  "repo": "shiko-ai/agora-of-ai",
+  "scope": "github_release",
+  "head_sha": "922f587ac19c6560bcfedc2835530e93513bc6bb",
+  "generated_at": "2026-12-02T04:08:08.073Z",
+  "entry_count": 28,
+  "entries": [
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "group-templates/multi-line-fe-be-delivery-team",
+      "type": "group_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "cecebbca2ed6373e30634be0312ce3bb6b833174175379588e5ce68d5f33e1e1",
+      "dependency_lock": [
+        {
+          "id": "identity-templates/astra",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "6299b0d05269f291dc7c1c035f194159d285add282465dba64680851aa5c38fa"
+        },
+        {
+          "id": "identity-templates/deepseek-flash",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "54906141d6b05f0e1d47c80839705b28606d1ef0c0873226dfda7bbc389a2b74"
+        },
+        {
+          "id": "identity-templates/neon",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "5f630329b06745643ca713720e22f3e942bb875cd93e7553b6875c987871aeb4"
+        },
+        {
+          "id": "identity-templates/sol",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "7a78c899ba30b89f23a4e3c46ee161c0c37651b747160ce6c44b4c8c086b038f"
+        }
+      ],
+      "kind": "native_file",
+      "filename": "group.json",
+      "media_type": "application/json",
+      "size": 12432,
+      "sha256": "88a5cc104f7d2e43e940055e388252b73032e0dd6907cb8171d7a0bc446c3720",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "group-templates/multi-line-fe-be-delivery-team/readme.md",
+        "mode": "100644",
+        "size": 563,
+        "sha256": "c5e17889a9149e9b1c444e8d5f59cee0b85f7a9409be84b127f63f7bee2a6ad9",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/group-templates/multi-line-fe-be-delivery-team/readme.md"
+      },
+      "files": [
+        {
+          "path": "group.json",
+          "repo_path": "group-templates/multi-line-fe-be-delivery-team/group.json",
+          "mode": "100644",
+          "size": 12432,
+          "sha256": "88a5cc104f7d2e43e940055e388252b73032e0dd6907cb8171d7a0bc446c3720"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "group-templates/multi-line-fe-be-delivery-team/group.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/group-templates/multi-line-fe-be-delivery-team/group.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "group-templates/product-design-trio",
+      "type": "group_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "4d3bf106dcbd945e24a878cb8f8feb60d67d0e52010a566389b39cedb0b6dd0f",
+      "dependency_lock": [
+        {
+          "id": "identity-templates/chief-secretary",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "4703bd2e18d84120920ab0f58359ec44ad5b63061ab8547478c89d330cea4c2b"
+        },
+        {
+          "id": "identity-templates/fullstack-engineer",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "269ba4c5835eb74f0b9c98984d4db101552b5aae5b8cbf15288d426805a87259"
+        },
+        {
+          "id": "identity-templates/product-designer",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "a6f441eb773d2b725bf2468d94e1594ea2be86f6c44489079eb3b9c8f3bca487"
+        }
+      ],
+      "kind": "native_file",
+      "filename": "group.json",
+      "media_type": "application/json",
+      "size": 1108,
+      "sha256": "b11395f248d8ce65a4c5f23424d3f5b7053081b3b8da618efea25c48340e80dc",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "group-templates/product-design-trio/readme.md",
+        "mode": "100644",
+        "size": 371,
+        "sha256": "b55902ec4768ed723f406e6a19016207c22abee4a3df51c128445d8279d81893",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/group-templates/product-design-trio/readme.md"
+      },
+      "files": [
+        {
+          "path": "group.json",
+          "repo_path": "group-templates/product-design-trio/group.json",
+          "mode": "100644",
+          "size": 1108,
+          "sha256": "b11395f248d8ce65a4c5f23424d3f5b7053081b3b8da618efea25c48340e80dc"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "group-templates/product-design-trio/group.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/group-templates/product-design-trio/group.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "group-templates/research-editorial-team",
+      "type": "group_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "0dea14ab5e69e7cd124ee8b746c156b9cbb5d77087bc7c82c5e16b6afefb176c",
+      "dependency_lock": [
+        {
+          "id": "identity-templates/chief-secretary",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "4703bd2e18d84120920ab0f58359ec44ad5b63061ab8547478c89d330cea4c2b"
+        },
+        {
+          "id": "identity-templates/code-reviewer",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "19e7e21d2813b2bba93be7eaea0ad2b95889391b33bebb55eff2a874b613209a"
+        },
+        {
+          "id": "identity-templates/project-historian",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "d38459a9c77ba58cfd1ba14dd57408d8a2a12a1e704d992c1c4739db7c497bb4"
+        }
+      ],
+      "kind": "native_file",
+      "filename": "group.json",
+      "media_type": "application/json",
+      "size": 1072,
+      "sha256": "368968c9c9d90a5323313e5b36b59def56e46f177a335f0441403d9286185e98",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "group-templates/research-editorial-team/readme.md",
+        "mode": "100644",
+        "size": 366,
+        "sha256": "38497483d5bb694f89394f36fede8598ccf69ac729308c5e31c19c115fa78fb6",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/group-templates/research-editorial-team/readme.md"
+      },
+      "files": [
+        {
+          "path": "group.json",
+          "repo_path": "group-templates/research-editorial-team/group.json",
+          "mode": "100644",
+          "size": 1072,
+          "sha256": "368968c9c9d90a5323313e5b36b59def56e46f177a335f0441403d9286185e98"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "group-templates/research-editorial-team/group.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/group-templates/research-editorial-team/group.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "group-templates/six-line-large-scale-dev-team",
+      "type": "group_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "4a8c89df71c23309c3f5b1710e2386730edfd7355e48f7d2da4024e3c6c24de1",
+      "dependency_lock": [
+        {
+          "id": "identity-templates/astra",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "6299b0d05269f291dc7c1c035f194159d285add282465dba64680851aa5c38fa"
+        },
+        {
+          "id": "identity-templates/deepseek-flash",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "54906141d6b05f0e1d47c80839705b28606d1ef0c0873226dfda7bbc389a2b74"
+        },
+        {
+          "id": "identity-templates/neon",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "5f630329b06745643ca713720e22f3e942bb875cd93e7553b6875c987871aeb4"
+        },
+        {
+          "id": "identity-templates/sol",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "7a78c899ba30b89f23a4e3c46ee161c0c37651b747160ce6c44b4c8c086b038f"
+        }
+      ],
+      "kind": "native_file",
+      "filename": "group.json",
+      "media_type": "application/json",
+      "size": 14518,
+      "sha256": "f379727318e2a1d43043758ed33109ff8a80bb2d6182027504528af94e7eb262",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "group-templates/six-line-large-scale-dev-team/readme.md",
+        "mode": "100644",
+        "size": 570,
+        "sha256": "e713d9125cd0355647275b0ff16e828a545d484433e9f098d6bc3086b48b9957",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/group-templates/six-line-large-scale-dev-team/readme.md"
+      },
+      "files": [
+        {
+          "path": "group.json",
+          "repo_path": "group-templates/six-line-large-scale-dev-team/group.json",
+          "mode": "100644",
+          "size": 14518,
+          "sha256": "f379727318e2a1d43043758ed33109ff8a80bb2d6182027504528af94e7eb262"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "group-templates/six-line-large-scale-dev-team/group.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/group-templates/six-line-large-scale-dev-team/group.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "group-templates/software-delivery-team",
+      "type": "group_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "3142e210ade8ad42d769942d8daa67bf95c3f46180e452fec683beb66b451ac7",
+      "dependency_lock": [
+        {
+          "id": "identity-templates/architect-lead",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "cb4ec43b50903cb635aaf32d14af6667752b89ac55f858763c3e981f09157e28"
+        },
+        {
+          "id": "identity-templates/code-reviewer",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "19e7e21d2813b2bba93be7eaea0ad2b95889391b33bebb55eff2a874b613209a"
+        },
+        {
+          "id": "identity-templates/fullstack-engineer",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "269ba4c5835eb74f0b9c98984d4db101552b5aae5b8cbf15288d426805a87259"
+        },
+        {
+          "id": "identity-templates/project-historian",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "d38459a9c77ba58cfd1ba14dd57408d8a2a12a1e704d992c1c4739db7c497bb4"
+        }
+      ],
+      "kind": "native_file",
+      "filename": "group.json",
+      "media_type": "application/json",
+      "size": 1222,
+      "sha256": "988741f7adda616235aa377af80f540b7ed2eb56f94b36e8774ea684597eed46",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "group-templates/software-delivery-team/readme.md",
+        "mode": "100644",
+        "size": 368,
+        "sha256": "87bd6755c25c3a22293dffb8af5cc83dc26a3ab1b26c119df021f7292dfa2845",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/group-templates/software-delivery-team/readme.md"
+      },
+      "files": [
+        {
+          "path": "group.json",
+          "repo_path": "group-templates/software-delivery-team/group.json",
+          "mode": "100644",
+          "size": 1222,
+          "sha256": "988741f7adda616235aa377af80f540b7ed2eb56f94b36e8774ea684597eed46"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "group-templates/software-delivery-team/group.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/group-templates/software-delivery-team/group.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "group-templates/solo-assistant-studio",
+      "type": "group_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "eb4aabb3b7c3c5aa83d760ead948fc6bc479fec89375f923648b5fe3e417bae3",
+      "dependency_lock": [
+        {
+          "id": "identity-templates/chief-secretary",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "4703bd2e18d84120920ab0f58359ec44ad5b63061ab8547478c89d330cea4c2b"
+        }
+      ],
+      "kind": "native_file",
+      "filename": "group.json",
+      "media_type": "application/json",
+      "size": 762,
+      "sha256": "a9fe761046733e4470f72173324a2aded9706488a5328e2e43a1de95f730ff52",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "group-templates/solo-assistant-studio/readme.md",
+        "mode": "100644",
+        "size": 355,
+        "sha256": "2bfa25f10445ee74b3693be088600dca5bbdeabc6a2b3243eeccf544120f40d6",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/group-templates/solo-assistant-studio/readme.md"
+      },
+      "files": [
+        {
+          "path": "group.json",
+          "repo_path": "group-templates/solo-assistant-studio/group.json",
+          "mode": "100644",
+          "size": 762,
+          "sha256": "a9fe761046733e4470f72173324a2aded9706488a5328e2e43a1de95f730ff52"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "group-templates/solo-assistant-studio/group.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/group-templates/solo-assistant-studio/group.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "identity-templates/architect-lead",
+      "type": "identity_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "cb4ec43b50903cb635aaf32d14af6667752b89ac55f858763c3e981f09157e28",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "identity.json",
+      "media_type": "application/json",
+      "size": 555,
+      "sha256": "c86b5cd01f06127bad5af3646f306f2579c8712e944df8a5a92fb2ebf06fbe44",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "identity-templates/architect-lead/readme.md",
+        "mode": "100644",
+        "size": 345,
+        "sha256": "ee5f4dbfc7fcd9c82d1a54d8507130b0a5342b1d1873e5aeda07a2bbfc750511",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/architect-lead/readme.md"
+      },
+      "files": [
+        {
+          "path": "identity.json",
+          "repo_path": "identity-templates/architect-lead/identity.json",
+          "mode": "100644",
+          "size": 555,
+          "sha256": "c86b5cd01f06127bad5af3646f306f2579c8712e944df8a5a92fb2ebf06fbe44"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "identity-templates/architect-lead/identity.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/architect-lead/identity.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "identity-templates/astra",
+      "type": "identity_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "6299b0d05269f291dc7c1c035f194159d285add282465dba64680851aa5c38fa",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "identity.json",
+      "media_type": "application/json",
+      "size": 570,
+      "sha256": "0da0d408813d38d15666bebbe6335f9a58ce7409a9c13ae8fa25683a278da98e",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "identity-templates/astra/readme.md",
+        "mode": "100644",
+        "size": 374,
+        "sha256": "f08a1004d742d6bd8d516654cc52914fde8e4ef7d6b6303e854ef1363bbca84d",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/astra/readme.md"
+      },
+      "files": [
+        {
+          "path": "identity.json",
+          "repo_path": "identity-templates/astra/identity.json",
+          "mode": "100644",
+          "size": 570,
+          "sha256": "0da0d408813d38d15666bebbe6335f9a58ce7409a9c13ae8fa25683a278da98e"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "identity-templates/astra/identity.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/astra/identity.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "identity-templates/chief-secretary",
+      "type": "identity_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "4703bd2e18d84120920ab0f58359ec44ad5b63061ab8547478c89d330cea4c2b",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "identity.json",
+      "media_type": "application/json",
+      "size": 613,
+      "sha256": "0ade7c00960de0fd870d2b9a81a2837e8ba4ce7f75c06e2f91cd3f28df7ca92d",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "identity-templates/chief-secretary/readme.md",
+        "mode": "100644",
+        "size": 358,
+        "sha256": "a6004dff2a3759053166ad5d1dc7895aab631d4db9fd8f07d1f84c3dc600f921",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/chief-secretary/readme.md"
+      },
+      "files": [
+        {
+          "path": "identity.json",
+          "repo_path": "identity-templates/chief-secretary/identity.json",
+          "mode": "100644",
+          "size": 613,
+          "sha256": "0ade7c00960de0fd870d2b9a81a2837e8ba4ce7f75c06e2f91cd3f28df7ca92d"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "identity-templates/chief-secretary/identity.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/chief-secretary/identity.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "identity-templates/code-reviewer",
+      "type": "identity_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "19e7e21d2813b2bba93be7eaea0ad2b95889391b33bebb55eff2a874b613209a",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "identity.json",
+      "media_type": "application/json",
+      "size": 566,
+      "sha256": "9d717e02dbdf843acb3c70c610c95c323d419f1f5d205dd0e501ef6338590283",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "identity-templates/code-reviewer/readme.md",
+        "mode": "100644",
+        "size": 356,
+        "sha256": "f8f6287d3ff5b18d90e0586fcaf3125d7040d1669631ad8d31c2441a5c4932ec",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/code-reviewer/readme.md"
+      },
+      "files": [
+        {
+          "path": "identity.json",
+          "repo_path": "identity-templates/code-reviewer/identity.json",
+          "mode": "100644",
+          "size": 566,
+          "sha256": "9d717e02dbdf843acb3c70c610c95c323d419f1f5d205dd0e501ef6338590283"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "identity-templates/code-reviewer/identity.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/code-reviewer/identity.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "identity-templates/deepseek-flash",
+      "type": "identity_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "54906141d6b05f0e1d47c80839705b28606d1ef0c0873226dfda7bbc389a2b74",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "identity.json",
+      "media_type": "application/json",
+      "size": 665,
+      "sha256": "d1969b6c980be9cd39fddcc1ab3854d0520dbbf87ec97d519079001454006bc8",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "identity-templates/deepseek-flash/readme.md",
+        "mode": "100644",
+        "size": 540,
+        "sha256": "e975f79cc1ab1953ad53e6e2a095a7ce6f99aa5c68259143860a1582cf9f7d00",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/deepseek-flash/readme.md"
+      },
+      "files": [
+        {
+          "path": "identity.json",
+          "repo_path": "identity-templates/deepseek-flash/identity.json",
+          "mode": "100644",
+          "size": 665,
+          "sha256": "d1969b6c980be9cd39fddcc1ab3854d0520dbbf87ec97d519079001454006bc8"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "identity-templates/deepseek-flash/identity.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/deepseek-flash/identity.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "identity-templates/fullstack-engineer",
+      "type": "identity_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "269ba4c5835eb74f0b9c98984d4db101552b5aae5b8cbf15288d426805a87259",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "identity.json",
+      "media_type": "application/json",
+      "size": 577,
+      "sha256": "426423e55c9d8c2527fef6e7dd24dda482d78135baa2f8ba33442de6b4cd7308",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "identity-templates/fullstack-engineer/readme.md",
+        "mode": "100644",
+        "size": 367,
+        "sha256": "7d6f34bd0649b89b6ce6e9e013974bdf3694ff252f00fa4a290b8f73d8b46a9b",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/fullstack-engineer/readme.md"
+      },
+      "files": [
+        {
+          "path": "identity.json",
+          "repo_path": "identity-templates/fullstack-engineer/identity.json",
+          "mode": "100644",
+          "size": 577,
+          "sha256": "426423e55c9d8c2527fef6e7dd24dda482d78135baa2f8ba33442de6b4cd7308"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "identity-templates/fullstack-engineer/identity.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/fullstack-engineer/identity.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "identity-templates/neon",
+      "type": "identity_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "5f630329b06745643ca713720e22f3e942bb875cd93e7553b6875c987871aeb4",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "identity.json",
+      "media_type": "application/json",
+      "size": 602,
+      "sha256": "db0ea714d4981f05d928016190b771b8e6c91045214304b716e3a75757db5737",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "identity-templates/neon/readme.md",
+        "mode": "100644",
+        "size": 379,
+        "sha256": "c05e54c801c878d3a34b182616588e796de93cbf17107760d00cf2e797e956e9",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/neon/readme.md"
+      },
+      "files": [
+        {
+          "path": "identity.json",
+          "repo_path": "identity-templates/neon/identity.json",
+          "mode": "100644",
+          "size": 602,
+          "sha256": "db0ea714d4981f05d928016190b771b8e6c91045214304b716e3a75757db5737"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "identity-templates/neon/identity.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/neon/identity.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "identity-templates/product-designer",
+      "type": "identity_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "a6f441eb773d2b725bf2468d94e1594ea2be86f6c44489079eb3b9c8f3bca487",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "identity.json",
+      "media_type": "application/json",
+      "size": 563,
+      "sha256": "a11171c228f1397023aa891d580f4e2007da13394023fc379349e8cc873e40d0",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "identity-templates/product-designer/readme.md",
+        "mode": "100644",
+        "size": 368,
+        "sha256": "82d151697c6adb68985ab1a66edd9b2aaed97ecea1553e2f1a295e5a4217f748",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/product-designer/readme.md"
+      },
+      "files": [
+        {
+          "path": "identity.json",
+          "repo_path": "identity-templates/product-designer/identity.json",
+          "mode": "100644",
+          "size": 563,
+          "sha256": "a11171c228f1397023aa891d580f4e2007da13394023fc379349e8cc873e40d0"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "identity-templates/product-designer/identity.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/product-designer/identity.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "identity-templates/project-historian",
+      "type": "identity_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "d38459a9c77ba58cfd1ba14dd57408d8a2a12a1e704d992c1c4739db7c497bb4",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "identity.json",
+      "media_type": "application/json",
+      "size": 679,
+      "sha256": "f9b88dcfa7ed44f3616212f3c3f78ef990a4371660831c491af3d54f3dec733d",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "identity-templates/project-historian/readme.md",
+        "mode": "100644",
+        "size": 357,
+        "sha256": "cae6d7a1a930fd29fafc5a8f14ebf3368adf8a5f6377b80a8e7d928f17ae19d2",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/project-historian/readme.md"
+      },
+      "files": [
+        {
+          "path": "identity.json",
+          "repo_path": "identity-templates/project-historian/identity.json",
+          "mode": "100644",
+          "size": 679,
+          "sha256": "f9b88dcfa7ed44f3616212f3c3f78ef990a4371660831c491af3d54f3dec733d"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "identity-templates/project-historian/identity.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/project-historian/identity.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "identity-templates/sol",
+      "type": "identity_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "7a78c899ba30b89f23a4e3c46ee161c0c37651b747160ce6c44b4c8c086b038f",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "identity.json",
+      "media_type": "application/json",
+      "size": 565,
+      "sha256": "55b0908c152ecb958176f19ddff683cc68faec6c279b2bc10d49b7eb0a03a28a",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "identity-templates/sol/readme.md",
+        "mode": "100644",
+        "size": 374,
+        "sha256": "3c5123fe96dd2dc93ce0f458ffe4fed8d2c5da3c1fbb788692324df886d79746",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/sol/readme.md"
+      },
+      "files": [
+        {
+          "path": "identity.json",
+          "repo_path": "identity-templates/sol/identity.json",
+          "mode": "100644",
+          "size": 565,
+          "sha256": "55b0908c152ecb958176f19ddff683cc68faec6c279b2bc10d49b7eb0a03a28a"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "identity-templates/sol/identity.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/identity-templates/sol/identity.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "mcps/filesystem-readonly",
+      "type": "mcp",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "dcb18b1c3b5f87ab2d36dffb6bc7d2deb4fd0376190de92320b61906214bf3cd",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "mcp.json",
+      "media_type": "application/json",
+      "size": 488,
+      "sha256": "52e8c194da778835df1fb0b348a8f4b9c41b3c3d085683d4c59563a954a2dcd6",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "mcps/filesystem-readonly/readme.md",
+        "mode": "100644",
+        "size": 682,
+        "sha256": "b15031e24c2ff7c2584cc9084a1737e7626b3dd62d91829cbe2e3d405a90058b",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/mcps/filesystem-readonly/readme.md"
+      },
+      "files": [
+        {
+          "path": "mcp.json",
+          "repo_path": "mcps/filesystem-readonly/mcp.json",
+          "mode": "100644",
+          "size": 488,
+          "sha256": "52e8c194da778835df1fb0b348a8f4b9c41b3c3d085683d4c59563a954a2dcd6"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "mcps/filesystem-readonly/mcp.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/mcps/filesystem-readonly/mcp.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "mcps/timezone-clock",
+      "type": "mcp",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "34bddca95756f403634599d24ffa7d85f39f1154251d809e86ef04c68ba7e4a4",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "mcp.json",
+      "media_type": "application/json",
+      "size": 453,
+      "sha256": "c94b93515b68e5a14eea9b7b9aee1d2fd9440452c23c36d7239051fb336e88a8",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "mcps/timezone-clock/readme.md",
+        "mode": "100644",
+        "size": 924,
+        "sha256": "7dc3e2961137d8ec540ead32c3cc7050e60859303f3083b830a8225d9bc45511",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/mcps/timezone-clock/readme.md"
+      },
+      "files": [
+        {
+          "path": "mcp.json",
+          "repo_path": "mcps/timezone-clock/mcp.json",
+          "mode": "100644",
+          "size": 453,
+          "sha256": "c94b93515b68e5a14eea9b7b9aee1d2fd9440452c23c36d7239051fb336e88a8"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "mcps/timezone-clock/mcp.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/mcps/timezone-clock/mcp.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "provider-presets/anthropic",
+      "type": "provider_preset",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "0509ef91cc0ac23f38a7b8d667151eda603a9bc0ad8fd9fa5e4b5da401637bb0",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "preset.json",
+      "media_type": "application/json",
+      "size": 609,
+      "sha256": "e1eb82456906a14832ab1396f836a2e889e5962c803c47285ab1a07c7141c385",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "provider-presets/anthropic/readme.md",
+        "mode": "100644",
+        "size": 453,
+        "sha256": "0d8a7d01d965237b094f8dde59b54de04e0d5ac43a20869c8828315a8083d881",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/provider-presets/anthropic/readme.md"
+      },
+      "files": [
+        {
+          "path": "preset.json",
+          "repo_path": "provider-presets/anthropic/preset.json",
+          "mode": "100644",
+          "size": 609,
+          "sha256": "e1eb82456906a14832ab1396f836a2e889e5962c803c47285ab1a07c7141c385"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "provider-presets/anthropic/preset.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/provider-presets/anthropic/preset.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "provider-presets/generic-openai",
+      "type": "provider_preset",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "b32508698abf1d8a9dc206a170c657d90af783f74d71855d78c63c823a9e9eb2",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "preset.json",
+      "media_type": "application/json",
+      "size": 523,
+      "sha256": "ce023acf7bc998839be881f766f8655747bc2b828e78def4f15ad43dde717725",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "provider-presets/generic-openai/readme.md",
+        "mode": "100644",
+        "size": 463,
+        "sha256": "943b12ecd1c220b32d09c9282b8b1ad7b092473d7be9ae217ec7406451c29947",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/provider-presets/generic-openai/readme.md"
+      },
+      "files": [
+        {
+          "path": "preset.json",
+          "repo_path": "provider-presets/generic-openai/preset.json",
+          "mode": "100644",
+          "size": 523,
+          "sha256": "ce023acf7bc998839be881f766f8655747bc2b828e78def4f15ad43dde717725"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "provider-presets/generic-openai/preset.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/provider-presets/generic-openai/preset.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "provider-presets/ollama",
+      "type": "provider_preset",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "47b88845a61d669b9f3a557db10139fa9eea26296edb2d27ca932e4aa0ad546d",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "preset.json",
+      "media_type": "application/json",
+      "size": 540,
+      "sha256": "4a497157bfc1739d8ef3215759904f396c7e3831c7263e6a3113ca45a0aa75c3",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "provider-presets/ollama/readme.md",
+        "mode": "100644",
+        "size": 433,
+        "sha256": "10e471f5e819032c93e7a203f774e9cd0362692fa939af43cdac1301bad0e473",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/provider-presets/ollama/readme.md"
+      },
+      "files": [
+        {
+          "path": "preset.json",
+          "repo_path": "provider-presets/ollama/preset.json",
+          "mode": "100644",
+          "size": 540,
+          "sha256": "4a497157bfc1739d8ef3215759904f396c7e3831c7263e6a3113ca45a0aa75c3"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "provider-presets/ollama/preset.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/provider-presets/ollama/preset.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "provider-presets/openai",
+      "type": "provider_preset",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "bef333140a03310b16f1d69b1d3d2e44c771db46ec12c7d7f7a388154222967d",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "preset.json",
+      "media_type": "application/json",
+      "size": 522,
+      "sha256": "67111647a200fbc356dc856e58be6d6542aae36aafbcc8e8b54af226b0a4d33f",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "provider-presets/openai/readme.md",
+        "mode": "100644",
+        "size": 429,
+        "sha256": "c8fb89729d5103c60056095ab1239661fd3f2b7530e5bc51b93e5f1deeff0432",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/provider-presets/openai/readme.md"
+      },
+      "files": [
+        {
+          "path": "preset.json",
+          "repo_path": "provider-presets/openai/preset.json",
+          "mode": "100644",
+          "size": 522,
+          "sha256": "67111647a200fbc356dc856e58be6d6542aae36aafbcc8e8b54af226b0a4d33f"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "provider-presets/openai/preset.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/provider-presets/openai/preset.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "provider-presets/openrouter",
+      "type": "provider_preset",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "01e15c1ecee347ec72d232fe18ec3006153085c7d696071d1b2e886ef47c93c6",
+      "dependency_lock": [],
+      "kind": "native_file",
+      "filename": "preset.json",
+      "media_type": "application/json",
+      "size": 540,
+      "sha256": "895c03144947bea87028095c1da84d6be97643d82295046614e986cf786b2363",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "provider-presets/openrouter/readme.md",
+        "mode": "100644",
+        "size": 442,
+        "sha256": "80119668ae74badc39a3f7f54322adba5a2f152e00d88d7c3678bd63634706c2",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/provider-presets/openrouter/readme.md"
+      },
+      "files": [
+        {
+          "path": "preset.json",
+          "repo_path": "provider-presets/openrouter/preset.json",
+          "mode": "100644",
+          "size": 540,
+          "sha256": "895c03144947bea87028095c1da84d6be97643d82295046614e986cf786b2363"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "provider-presets/openrouter/preset.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/provider-presets/openrouter/preset.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "secretary-templates/executive-chief",
+      "type": "secretary_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "8ff3c96d7050803ccc02371cac4caa7149fb65621cf04856161700b60539f5de",
+      "dependency_lock": [
+        {
+          "id": "identity-templates/chief-secretary",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "4703bd2e18d84120920ab0f58359ec44ad5b63061ab8547478c89d330cea4c2b"
+        }
+      ],
+      "kind": "native_file",
+      "filename": "secretary.json",
+      "media_type": "application/json",
+      "size": 649,
+      "sha256": "f3a04e2f9c54b9d233b055ba80af038be507bdc11b06caf084f538ca3954010b",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "secretary-templates/executive-chief/readme.md",
+        "mode": "100644",
+        "size": 363,
+        "sha256": "dcf88314a89618dfe1a4a7718302ccf393aa6fd9c962c3a620bea3123f4876a3",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/secretary-templates/executive-chief/readme.md"
+      },
+      "files": [
+        {
+          "path": "secretary.json",
+          "repo_path": "secretary-templates/executive-chief/secretary.json",
+          "mode": "100644",
+          "size": 649,
+          "sha256": "f3a04e2f9c54b9d233b055ba80af038be507bdc11b06caf084f538ca3954010b"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "secretary-templates/executive-chief/secretary.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/secretary-templates/executive-chief/secretary.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "secretary-templates/ops-sentinel",
+      "type": "secretary_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "bc78a19d398bdfb473cb17e6400cb3342bd5a00eae52b5b002801a329d8f5d6b",
+      "dependency_lock": [
+        {
+          "id": "identity-templates/chief-secretary",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "4703bd2e18d84120920ab0f58359ec44ad5b63061ab8547478c89d330cea4c2b"
+        }
+      ],
+      "kind": "native_file",
+      "filename": "secretary.json",
+      "media_type": "application/json",
+      "size": 727,
+      "sha256": "50f8e89d9893bc48fde389f53fe46517e4fb475c2e152deaf831baafecc94f35",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "secretary-templates/ops-sentinel/readme.md",
+        "mode": "100644",
+        "size": 375,
+        "sha256": "1a7e31e9b45f7b35239b399e62ca506e828c6742d1d143816daaf6fe4bd08562",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/secretary-templates/ops-sentinel/readme.md"
+      },
+      "files": [
+        {
+          "path": "secretary.json",
+          "repo_path": "secretary-templates/ops-sentinel/secretary.json",
+          "mode": "100644",
+          "size": 727,
+          "sha256": "50f8e89d9893bc48fde389f53fe46517e4fb475c2e152deaf831baafecc94f35"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "secretary-templates/ops-sentinel/secretary.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/secretary-templates/ops-sentinel/secretary.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "secretary-templates/research-curator",
+      "type": "secretary_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "7b92ade8240f574e9ef56c6beea27777b6d9f36caf13ecb7ba3103431e71fee1",
+      "dependency_lock": [
+        {
+          "id": "identity-templates/chief-secretary",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "4703bd2e18d84120920ab0f58359ec44ad5b63061ab8547478c89d330cea4c2b"
+        }
+      ],
+      "kind": "native_file",
+      "filename": "secretary.json",
+      "media_type": "application/json",
+      "size": 686,
+      "sha256": "b753fd24fd06f639e93cb614bee42b8d920aa5c876f45937d0c4fc81de97f513",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "secretary-templates/research-curator/readme.md",
+        "mode": "100644",
+        "size": 388,
+        "sha256": "8a6b79b18070c49233cec13768c71b488740d342700cad5ab4274ef7691fcefa",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/secretary-templates/research-curator/readme.md"
+      },
+      "files": [
+        {
+          "path": "secretary.json",
+          "repo_path": "secretary-templates/research-curator/secretary.json",
+          "mode": "100644",
+          "size": 686,
+          "sha256": "b753fd24fd06f639e93cb614bee42b8d920aa5c876f45937d0c4fc81de97f513"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "secretary-templates/research-curator/secretary.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/secretary-templates/research-curator/secretary.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "secretary-templates/warm-companion",
+      "type": "secretary_template",
+      "source": "official",
+      "version": "1.0.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "e9a02e34c02fb239704c9a249fd74a313390a4b4d1b2e305516e82e754096f59",
+      "dependency_lock": [
+        {
+          "id": "identity-templates/chief-secretary",
+          "version": "1.0.0",
+          "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+          "content_sha256": "4703bd2e18d84120920ab0f58359ec44ad5b63061ab8547478c89d330cea4c2b"
+        }
+      ],
+      "kind": "native_file",
+      "filename": "secretary.json",
+      "media_type": "application/json",
+      "size": 705,
+      "sha256": "f592816e40b70ac0601b5d6dbd8d9c9e3a280410d25f1c822f09e3c25fdaafdd",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "secretary-templates/warm-companion/readme.md",
+        "mode": "100644",
+        "size": 389,
+        "sha256": "e00048fe1ad6e45ab1f7c5ffcbf4aaa7a0cceaacc9e300a532940af8070e75d3",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/secretary-templates/warm-companion/readme.md"
+      },
+      "files": [
+        {
+          "path": "secretary.json",
+          "repo_path": "secretary-templates/warm-companion/secretary.json",
+          "mode": "100644",
+          "size": 705,
+          "sha256": "f592816e40b70ac0601b5d6dbd8d9c9e3a280410d25f1c822f09e3c25fdaafdd"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "secretary-templates/warm-companion/secretary.json",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/secretary-templates/warm-companion/secretary.json"
+      }
+    },
+    {
+      "repo": "shiko-ai/agora-of-ai",
+      "id": "skills/xhs-copywriting-basics",
+      "type": "skill",
+      "source": "official",
+      "version": "1.1.0",
+      "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+      "content_sha256": "46e74f8635b722837f040c2ca296d3863b6ad2f5911ab840b0313337620aea2b",
+      "dependency_lock": [],
+      "kind": "skill_file",
+      "filename": "SKILL.md",
+      "media_type": "application/octet-stream",
+      "size": 1430,
+      "sha256": "84463e4488a5fc2ec0d1921b8e19efee7d9e5e9e2e08fcaf51feef34499ed482",
+      "readme": {
+        "path": "readme.md",
+        "repo_path": "skills/xhs-copywriting-basics/readme.md",
+        "mode": "100644",
+        "size": 770,
+        "sha256": "7b2eea13f2cccbb504a82a6b54bc82049c66e254b00fd8120913d0783c37aa7b",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/skills/xhs-copywriting-basics/readme.md"
+      },
+      "files": [
+        {
+          "path": "SKILL.md",
+          "repo_path": "skills/xhs-copywriting-basics/SKILL.md",
+          "mode": "100644",
+          "size": 1430,
+          "sha256": "84463e4488a5fc2ec0d1921b8e19efee7d9e5e9e2e08fcaf51feef34499ed482"
+        }
+      ],
+      "github_blob": {
+        "repo": "shiko-ai/agora-of-ai",
+        "commit_sha": "fd254a04ec9ed90aac806a6300038544fb2b52ed",
+        "repo_path": "skills/xhs-copywriting-basics/SKILL.md",
+        "raw_url": "https://raw.githubusercontent.com/shiko-ai/agora-of-ai/fd254a04ec9ed90aac806a6300038544fb2b52ed/skills/xhs-copywriting-basics/SKILL.md"
+      }
+    }
+  ]
+}

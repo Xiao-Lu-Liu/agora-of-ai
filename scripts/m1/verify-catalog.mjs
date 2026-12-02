@@ -31,15 +31,41 @@ git(root, ["merge-base", "--is-ancestor", index.head_sha, revision]);
 
 // Rebuild the authoritative catalog purely from Git first-parent history without trusting checked-in manifest.json.
 const watchedPaths = [...categories, "taxonomy.json", "rollbacks.json"];
-const canonicalCatalogBody = (catalog, normalizeLegacySource = false) => ({
-  taxonomy_sha: catalog.taxonomy_sha,
-  item_count: catalog.item_count,
-  items: catalog.items,
-  releases: normalizeLegacySource
-    ? (catalog.releases || []).map(release => ({ ...release, source: release.source ?? "official" }))
-    : catalog.releases,
-  rollbacks: catalog.rollbacks,
-});
+const hasAllExplicitSource = catalog =>
+  Array.isArray(catalog?.releases) &&
+  catalog.releases.length > 0 &&
+  catalog.releases.every(release => Object.hasOwn(release, "source") && typeof release.source === "string");
+
+const isLegacyPreSourceReleases = catalog =>
+  Array.isArray(catalog?.releases) &&
+  catalog.releases.length > 0 &&
+  catalog.releases.every(release => !Object.hasOwn(release, "source"));
+
+const canonicalCatalogBody = (catalog, normalizeLegacySource = false) => {
+  const { catalog_revision, head_sha, generated_at, releases, ...rest } = catalog;
+  return {
+    ...rest,
+    schema_version: catalog.schema_version,
+    repo: catalog.repo,
+    mirror_base_url: catalog.mirror_base_url,
+    taxonomy_sha: catalog.taxonomy_sha,
+    item_count: catalog.item_count,
+    items: catalog.items,
+    releases: normalizeLegacySource
+      ? (releases || []).map(release => ({ ...release, source: "official" }))
+      : releases,
+    rollbacks: catalog.rollbacks,
+  };
+};
+
+function deepEq(a, b) {
+  try {
+    assert.deepStrictEqual(a, b);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function isLegitimateSourceBackfill(commit, rebuilt) {
   const manifestChanged = git(root, ["diff", "--name-only", commit + "^1", commit, "--", "manifest.json"]).trim();
@@ -48,24 +74,23 @@ function isLegitimateSourceBackfill(commit, rebuilt) {
   const parentManifest = gitJson(root, parentCommit, "manifest.json");
   const commitManifest = gitJson(root, commit, "manifest.json");
   if (!parentManifest || !commitManifest) return null;
-  if (!Array.isArray(parentManifest.releases) || !parentManifest.releases.some(r => !r.source)) return null;
-  if (!Array.isArray(commitManifest.releases) || !commitManifest.releases.every(r => typeof r.source === "string")) return null;
+  if (!isLegacyPreSourceReleases(parentManifest) || !hasAllExplicitSource(commitManifest)) return null;
   if (parentManifest.catalog_revision !== rebuilt.catalog_revision || parentManifest.head_sha !== rebuilt.head_sha) return null;
-  if (JSON.stringify(canonicalCatalogBody(parentManifest, true)) !== JSON.stringify(canonicalCatalogBody(rebuilt, false))) {
+  if (!deepEq(canonicalCatalogBody(parentManifest, true), canonicalCatalogBody(rebuilt, false))) {
     return null;
   }
   const migrated = makeCatalog(readSnapshot(root, parentCommit, parentManifest), parentManifest);
   if (
     migrated.catalog_revision !== rebuilt.catalog_revision + 1 ||
     migrated.head_sha !== parentCommit ||
-    JSON.stringify(canonicalCatalogBody(migrated, false)) !== JSON.stringify(canonicalCatalogBody(rebuilt, false))
+    !deepEq(canonicalCatalogBody(migrated, false), canonicalCatalogBody(rebuilt, false))
   ) {
     return null;
   }
   if (
     commitManifest.catalog_revision !== migrated.catalog_revision ||
     commitManifest.head_sha !== migrated.head_sha ||
-    JSON.stringify(canonicalCatalogBody(commitManifest, false)) !== JSON.stringify(canonicalCatalogBody(migrated, false))
+    !deepEq(canonicalCatalogBody(commitManifest, false), canonicalCatalogBody(migrated, false))
   ) {
     return null;
   }
@@ -78,6 +103,7 @@ const [anchor] = git(root, ["log", "--first-parent", "--reverse", "--format=%H",
   .filter(Boolean);
 assert.ok(anchor, `MISSING_TAXONOMY_ANCHOR: cannot locate initial taxonomy.json commit before ${revision}`);
 let rebuilt = makeCatalog(readSnapshot(root, anchor, null), null);
+let sourceBackfillDone = false;
 const historyCommits = git(root, ["rev-list", "--first-parent", "--reverse", anchor + ".." + revision])
   .trim()
   .split(/\s+/)
@@ -85,8 +111,24 @@ const historyCommits = git(root, ["rev-list", "--first-parent", "--reverse", anc
 for (const commit of historyCommits) {
   const changed = git(root, ["diff", "--name-only", commit + "^1", commit, "--", ...watchedPaths]).trim();
   if (!changed) {
-    const migrated = isLegitimateSourceBackfill(commit, rebuilt);
-    if (migrated) rebuilt = migrated;
+    if (!sourceBackfillDone) {
+      const migrated = isLegitimateSourceBackfill(commit, rebuilt);
+      if (migrated) {
+        rebuilt = migrated;
+        sourceBackfillDone = true;
+      } else {
+        const checked = gitJson(root, commit, "manifest.json");
+        if (
+          checked &&
+          hasAllExplicitSource(checked) &&
+          checked.catalog_revision === rebuilt.catalog_revision &&
+          checked.head_sha === rebuilt.head_sha &&
+          deepEq(canonicalCatalogBody(checked, false), canonicalCatalogBody(rebuilt, false))
+        ) {
+          sourceBackfillDone = true;
+        }
+      }
+    }
     continue;
   }
   if (commit === revision) break;
@@ -98,8 +140,11 @@ for (const commit of historyCommits) {
 }
 // An invalid intermediate commit may have been reverted. The requested tree must itself be valid.
 rebuilt = makeCatalog(readSnapshot(root, revision, rebuilt), rebuilt);
-// The frozen M1 index predates explicit source on the all-official ledger.
-const fixedReleases = index.releases.map(release => ({ ...release, source: release.source ?? "official" }));
+// Only the frozen pre-backfill M1 index (all releases lacking explicit source) may omit release.source.
+const allowLegacyPreSource = !sourceBackfillDone && isLegacyPreSourceReleases(index);
+const fixedReleases = allowLegacyPreSource
+  ? index.releases.map(release => ({ ...release, source: "official" }))
+  : index.releases;
 
 assert.equal(
   index.catalog_revision,
@@ -112,20 +157,8 @@ assert.equal(
   `CATALOG_HEAD_SHA_MISMATCH: expected head_sha ${rebuilt.head_sha} from Git history, got ${index.head_sha}. Run node scripts/build-manifest.mjs and commit.`,
 );
 assert.deepEqual(
-  {
-    taxonomy_sha: index.taxonomy_sha,
-    item_count: index.item_count,
-    items: index.items,
-    releases: fixedReleases,
-    rollbacks: index.rollbacks,
-  },
-  {
-    taxonomy_sha: rebuilt.taxonomy_sha,
-    item_count: rebuilt.item_count,
-    items: rebuilt.items,
-    releases: rebuilt.releases,
-    rollbacks: rebuilt.rollbacks,
-  },
+  canonicalCatalogBody(index, allowLegacyPreSource),
+  canonicalCatalogBody(rebuilt, false),
   `CATALOG_OUT_OF_DATE: manifest.json at ${revision} does not match Git history (rebuilt revision #${rebuilt.catalog_revision}). Run node scripts/build-manifest.mjs and commit.`,
 );
 

@@ -132,4 +132,76 @@ test("verify-catalog rejects forged source-backfill commits on pre-source rev-2"
   const badBackfillHead = runVerify(clone, "HEAD");
   assert.notEqual(badBackfillHead.status, 0);
   assert.match(badBackfillHead.stderr, /CATALOG_REVISION_MISMATCH|CATALOG_HEAD_SHA_MISMATCH/);
+
+  // Backfill source while tampering stable fields (schema_version / mirror_base_url) MUST fail.
+  git(["reset", "--hard", REV2_SHA]);
+  await writeFile(manifestPath, JSON.stringify({ ...rev2Manifest, schema_version: "2.0", releases: backfilledReleases, catalog_revision: 3, head_sha: REV2_SHA }, null, 2) + "\n");
+  git(["add", "manifest.json"]);
+  git(["commit", "-m", "Tamper schema_version during source backfill"]);
+  const badSchemaBackfill = runVerify(clone, "HEAD");
+  assert.notEqual(badSchemaBackfill.status, 0);
+  assert.match(badSchemaBackfill.stderr, /CATALOG_REVISION_MISMATCH|CATALOG_OUT_OF_DATE/);
+
+  git(["reset", "--hard", REV2_SHA]);
+  await writeFile(manifestPath, JSON.stringify({ ...rev2Manifest, mirror_base_url: "https://evil.example", releases: backfilledReleases, catalog_revision: 3, head_sha: REV2_SHA }, null, 2) + "\n");
+  git(["add", "manifest.json"]);
+  git(["commit", "-m", "Tamper mirror_base_url during source backfill"]);
+  const badMirrorBackfill = runVerify(clone, "HEAD");
+  assert.notEqual(badMirrorBackfill.status, 0);
+  assert.match(badMirrorBackfill.stderr, /CATALOG_REVISION_MISMATCH|CATALOG_OUT_OF_DATE/);
+});
+
+test("verify-catalog rejects post-migration source drop, repeated backfill bump, and stable field drift", { timeout: 120_000 }, async t => {
+  const { clone, git } = await makeClone(t);
+  git(["checkout", "--quiet", "-B", "test-post-migration", REV3_SHA]);
+  const manifestPath = join(clone, "manifest.json");
+  const rev3Manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+
+  // 1. Dropping release.source after migration MUST fail (no silent official fill post-migration).
+  const droppedOne = rev3Manifest.releases.map((r, i) => {
+    if (i !== 0) return r;
+    const { source, ...rest } = r;
+    return rest;
+  });
+  await writeFile(manifestPath, JSON.stringify({ ...rev3Manifest, releases: droppedOne }, null, 2) + "\n");
+  git(["add", "manifest.json"]);
+  git(["commit", "-m", "Drop source from one release after migration"]);
+  const dropOneRes = runVerify(clone, "HEAD");
+  assert.notEqual(dropOneRes.status, 0);
+  assert.match(dropOneRes.stderr, /CATALOG_OUT_OF_DATE/);
+
+  // 2. Stripping all release.source in commit X, then re-adding source in commit Y with rev 4 MUST fail (no second backfill).
+  git(["reset", "--hard", REV3_SHA]);
+  const droppedAll = rev3Manifest.releases.map(({ source, ...rest }) => rest);
+  await writeFile(manifestPath, JSON.stringify({ ...rev3Manifest, releases: droppedAll }, null, 2) + "\n");
+  git(["add", "manifest.json"]);
+  git(["commit", "-m", "Strip all release.source after migration"]);
+  const strippedCommit = git(["rev-parse", "HEAD"]);
+  const dropAllRes = runVerify(clone, "HEAD");
+  assert.notEqual(dropAllRes.status, 0);
+  assert.match(dropAllRes.stderr, /CATALOG_OUT_OF_DATE/);
+
+  await writeFile(manifestPath, JSON.stringify({ ...rev3Manifest, catalog_revision: 4, head_sha: strippedCommit }, null, 2) + "\n");
+  git(["add", "manifest.json"]);
+  git(["commit", "-m", "Attempt second source backfill to rev 4"]);
+  const secondBackfill = runVerify(clone, "HEAD");
+  assert.notEqual(secondBackfill.status, 0);
+  assert.match(secondBackfill.stderr, /CATALOG_REVISION_MISMATCH: expected catalog_revision 3 from Git history, got 4/);
+
+  // 3. Altering schema_version or mirror_base_url after migration MUST fail.
+  git(["reset", "--hard", REV3_SHA]);
+  await writeFile(manifestPath, JSON.stringify({ ...rev3Manifest, schema_version: "1.0" }, null, 2) + "\n");
+  git(["add", "manifest.json"]);
+  git(["commit", "-m", "Downgrade schema_version after migration"]);
+  const badSchema = runVerify(clone, "HEAD");
+  assert.notEqual(badSchema.status, 0);
+  assert.match(badSchema.stderr, /CATALOG_OUT_OF_DATE/);
+
+  git(["reset", "--hard", REV3_SHA]);
+  await writeFile(manifestPath, JSON.stringify({ ...rev3Manifest, mirror_base_url: "https://mirror.invalid" }, null, 2) + "\n");
+  git(["add", "manifest.json"]);
+  git(["commit", "-m", "Tamper mirror_base_url after migration"]);
+  const badMirror = runVerify(clone, "HEAD");
+  assert.notEqual(badMirror.status, 0);
+  assert.match(badMirror.stderr, /CATALOG_OUT_OF_DATE/);
 });

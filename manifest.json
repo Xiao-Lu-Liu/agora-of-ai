@@ -3,7 +3,7 @@
   "repo": "shiko-ai/agora-of-ai",
   "mirror_base_url": "",
   "taxonomy_sha": "d2696026ac4d2b71",
-  "item_count": 28,
+  "item_count": 29,
   "items": [
     {
       "id": "group-templates/multi-line-fe-be-delivery-team",
@@ -1328,6 +1328,44 @@
       ]
     },
     {
+      "id": "skills/first-batch-notes",
+      "type": "skill",
+      "market_group": "gear",
+      "name": "First batch notes",
+      "version": "1.0.0",
+      "owner_github": "Xiao-Lu-Liu",
+      "owner_github_id": "14029285",
+      "summary": "Notes with two attachments",
+      "categories": [
+        "研发"
+      ],
+      "tags": [],
+      "license": "MIT",
+      "compat": {
+        "desktop_min": "0.1.0",
+        "external_clients": [
+          "claude-code"
+        ]
+      },
+      "permissions": {
+        "shell": false,
+        "network": false,
+        "filesystem": "none",
+        "env": []
+      },
+      "dependencies": {},
+      "entrypoints": {
+        "readme": "readme.md",
+        "skill": "payload/SKILL.md"
+      },
+      "path": "skills/first-batch-notes",
+      "commit_sha": "3a50a117993aa16b663c67e90433b88f6e664309",
+      "updated_at": "2026-12-02T06:03:42Z",
+      "source": "community",
+      "content_sha256": "f19f29148014ee3d7d9e8f5c866021bb58626e2a732799a8dda52e3aebe1a005",
+      "dependency_lock": []
+    },
+    {
       "id": "skills/xhs-copywriting-basics",
       "type": "skill",
       "market_group": "gear",
@@ -1862,6 +1900,21 @@
       "source": "official"
     },
     {
+      "id": "skills/first-batch-notes",
+      "version": "1.0.0",
+      "path": "skills/first-batch-notes",
+      "commit_sha": "3a50a117993aa16b663c67e90433b88f6e664309",
+      "content_sha256": "f19f29148014ee3d7d9e8f5c866021bb58626e2a732799a8dda52e3aebe1a005",
+      "dependency_lock": [],
+      "compat": {
+        "desktop_min": "0.1.0",
+        "external_clients": [
+          "claude-code"
+        ]
+      },
+      "source": "community"
+    },
+    {
       "id": "skills/xhs-copywriting-basics",
       "version": "1.1.0",
       "path": "skills/xhs-copywriting-basics",
@@ -1880,7 +1933,7 @@
     }
   ],
   "rollbacks": [],
-  "catalog_revision": 3,
-  "head_sha": "922f587ac19c6560bcfedc2835530e93513bc6bb",
-  "generated_at": "2026-12-01T12:03:37+08:00"
+  "catalog_revision": 4,
+  "head_sha": "9cf5d83fd68f6bf4bb6f653f9343245d1f7b1554",
+  "generated_at": "2026-12-03T12:05:51+08:00"
 }

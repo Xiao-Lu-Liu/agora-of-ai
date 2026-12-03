@@ -17,6 +17,7 @@ jobs:
     if: github.event_name != 'issue_comment' || (github.event.issue.pull_request && github.event.comment.body == '/market-recheck')
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: read
       statuses: write
     outputs:
@@ -42,6 +43,8 @@ jobs:
             if (!Number.isSafeInteger(number) || number <= 0) return;
             const {data: pr} = await github.rest.pulls.get({owner, repo, pull_number: number});
             if (pr.state !== 'open' || pr.base.ref !== 'main' || pr.base.repo.full_name !== owner + '/' + repo) return;
+            // The pull request's base SHA can lag behind the target branch used for its test merge.
+            const {data: baseRef} = await github.rest.git.getRef({owner, repo, ref: 'heads/main'});
             await github.rest.repos.createCommitStatus({
               owner,
               repo,
@@ -54,7 +57,7 @@ jobs:
             core.setOutput('author', pr.user.login);
             core.setOutput('author_id', String(pr.user.id));
             core.setOutput('head', pr.head.sha);
-            core.setOutput('base', pr.base.sha);
+            core.setOutput('base', baseRef.object.sha);
 
   validate:
     needs: prepare
@@ -166,7 +169,8 @@ jobs:
             const {owner, repo} = context.repo;
             const number = Number(process.env.NUMBER);
             const {data: pr} = await github.rest.pulls.get({owner, repo, pull_number: number});
-            if (pr.state !== 'open' || pr.head.sha !== process.env.HEAD_SHA || pr.base.sha !== process.env.BASE) return;
+            if (pr.state !== 'open' || pr.head.sha !== process.env.HEAD_SHA ||
+                pr.base.ref !== 'main' || pr.base.repo.full_name !== owner + '/' + repo) return;
             if (process.env.REVIEWS_READ === 'yes') {
               const {createHash} = require('node:crypto');
               const {currentApprovalRecords} = await import(process.env.GITHUB_WORKSPACE + '/rules/scripts/reviews.mjs');
@@ -177,6 +181,8 @@ jobs:
               const proof = JSON.stringify(attestationsFromBody(pr.body));
               if (createHash('sha256').update(proof).digest('hex') !== process.env.ATTESTATIONS_DIGEST) return;
             }
+            const {data: baseRef} = await github.rest.git.getRef({owner, repo, ref: 'heads/main'});
+            if (baseRef.object.sha !== process.env.BASE) return;
             const state = process.env.CHECK_RESULT === 'success' ? 'success' : 'failure';
             await github.rest.repos.createCommitStatus({
               owner,

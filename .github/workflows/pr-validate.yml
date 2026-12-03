@@ -1,9 +1,10 @@
 name: PR Market Validation & Dual Approval
 
+# All PR open/push/edit/review events enter through the unprivileged `review-event.yml` relay
+# (`pull_request` + `pull_request_review`, permissions: {}) and trigger this trusted main-branch
+# `workflow_run`. `pull_request_target` is intentionally unused (blocked by GitHub's Dec 2026
+# workflow execution protections on public repos). `/market-recheck` remains for manual reruns.
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, edited]
   workflow_run:
     workflows: ["Market review event"]
     types: [completed]
@@ -12,6 +13,15 @@ on:
 
 permissions: {}
 
+# Serialize eligible PR/review relay runs and `/market-recheck` comments per PR so an older run
+# cannot overwrite a newer market/pr-validate Commit Status out of order. Ineligible events (such as
+# ordinary PR comments or failed/unrelated workflow_runs) use a unique ignore-<run_id> group so
+# they can NEVER evict a pending rerun. Fork workflow_runs are namespaced by head_repository so an
+# untrusted fork spoofing display_title can NEVER evict a same-repo PR's queued rerun.
+concurrency:
+  group: "${{ (github.event_name == 'issue_comment' && !(github.event.issue.pull_request && github.event.comment.body == '/market-recheck')) && format('ignore-{0}', github.run_id) || (github.event_name == 'workflow_run' && !((github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'pull_request_review') && github.event.workflow_run.conclusion == 'success')) && format('ignore-{0}', github.run_id) || (github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name != github.repository) && format('Market fork review for {0} {1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.display_title) || (github.event_name == 'workflow_run' && github.event.workflow_run.display_title) || format('Market review for PR #{0}', github.event.issue.number || github.run_id) }}"
+  cancel-in-progress: false
+
 jobs:
   prepare:
     if: github.event_name != 'issue_comment' || (github.event.issue.pull_request && github.event.comment.body == '/market-recheck')
@@ -19,12 +29,13 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-      statuses: write
     outputs:
       number: ${{ steps.pr.outputs.number }}
       author: ${{ steps.pr.outputs.author }}
       author_id: ${{ steps.pr.outputs.author_id }}
       head: ${{ steps.pr.outputs.head }}
+      head_repo: ${{ steps.pr.outputs.head_repo }}
+      head_branch: ${{ steps.pr.outputs.head_branch }}
       base: ${{ steps.pr.outputs.base }}
     steps:
       - id: pr
@@ -33,36 +44,88 @@ jobs:
           script: |
             const {owner, repo} = context.repo;
             const event = context.payload;
-            let number = event.pull_request?.number || event.issue?.number;
+            let number = event.issue?.number;
+            let relayHeadSha = null;
+            let relayHeadBranch = null;
+            let relayHeadRepo = null;
             if (context.eventName === 'workflow_run') {
               const run = event.workflow_run;
-              if (run.event !== 'pull_request_review') return;
+              if ((run.event !== 'pull_request' && run.event !== 'pull_request_review') || run.conclusion !== 'success') return;
+              relayHeadSha = run.head_sha || null;
+              relayHeadBranch = run.head_branch || null;
+              relayHeadRepo = run.head_repository?.full_name || null;
               number = run.pull_requests?.[0]?.number;
               if (!number) number = Number(/^Market review for PR #(\d+)$/.exec(run.display_title || '')?.[1]);
             }
             if (!Number.isSafeInteger(number) || number <= 0) return;
             const {data: pr} = await github.rest.pulls.get({owner, repo, pull_number: number});
             if (pr.state !== 'open' || pr.base.ref !== 'main' || pr.base.repo.full_name !== owner + '/' + repo) return;
+            const prHeadRepo = pr.head.repo?.full_name || null;
+            // Bind workflow_run to the PR's real source repo, branch, and head SHA before joining the shared PR queue.
+            if (context.eventName === 'workflow_run') {
+              if (!relayHeadSha || pr.head.sha !== relayHeadSha) return;
+              if (!relayHeadBranch || pr.head.ref !== relayHeadBranch) return;
+              if (!relayHeadRepo || !prHeadRepo || prHeadRepo !== relayHeadRepo) return;
+            }
             // The pull request's base SHA can lag behind the target branch used for its test merge.
             const {data: baseRef} = await github.rest.git.getRef({owner, repo, ref: 'heads/main'});
+            core.setOutput('number', number);
+            core.setOutput('author', pr.user.login);
+            core.setOutput('author_id', String(pr.user.id));
+            core.setOutput('head', pr.head.sha);
+            core.setOutput('head_repo', prHeadRepo || '');
+            core.setOutput('head_branch', pr.head.ref || '');
+            core.setOutput('base', baseRef.object.sha);
+
+  mark_pending:
+    needs: prepare
+    if: needs.prepare.outputs.number != ''
+    runs-on: ubuntu-latest
+    # After prepare verifies real source repo, branch, head, and main-repo PR number, automatic fork/same-repo
+    # relays and manual `/market-recheck` share one serialized status-write queue per PR.
+    concurrency:
+      group: "market-pr-status-${{ needs.prepare.outputs.number }}"
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    outputs:
+      marked: ${{ steps.pending.outputs.marked }}
+    steps:
+      - id: pending
+        uses: actions/github-script@v7
+        env:
+          NUMBER: ${{ needs.prepare.outputs.number }}
+          HEAD_SHA: ${{ needs.prepare.outputs.head }}
+          BASE: ${{ needs.prepare.outputs.base }}
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const number = Number(process.env.NUMBER);
+            const {data: pr} = await github.rest.pulls.get({owner, repo, pull_number: number});
+            if (pr.state !== 'open' || pr.head.sha !== process.env.HEAD_SHA ||
+                pr.base.ref !== 'main' || pr.base.repo.full_name !== owner + '/' + repo) return;
+            const {data: baseRef} = await github.rest.git.getRef({owner, repo, ref: 'heads/main'});
+            if (baseRef.object.sha !== process.env.BASE) return;
             await github.rest.repos.createCommitStatus({
               owner,
               repo,
               sha: pr.head.sha,
               context: 'market/pr-validate',
               state: 'pending',
+              target_url: process.env.GITHUB_SERVER_URL + '/' + owner + '/' + repo + '/actions/runs/' + context.runId,
               description: 'Verifying market files and current approvals',
             });
-            core.setOutput('number', number);
-            core.setOutput('author', pr.user.login);
-            core.setOutput('author_id', String(pr.user.id));
-            core.setOutput('head', pr.head.sha);
-            core.setOutput('base', baseRef.object.sha);
+            core.setOutput('marked', 'yes');
 
   validate:
-    needs: prepare
-    if: needs.prepare.outputs.number != ''
+    needs: [prepare, mark_pending]
+    if: needs.mark_pending.outputs.marked == 'yes'
     runs-on: ubuntu-latest
+    concurrency:
+      group: "market-pr-validate-${{ needs.prepare.outputs.number }}"
+      cancel-in-progress: false
     permissions:
       contents: read
       pull-requests: read
@@ -71,6 +134,9 @@ jobs:
       approver_ids: ${{ steps.reviews.outputs.approver_ids }}
       attestations_digest: ${{ steps.reviews.outputs.attestations_digest }}
       reviews_read: ${{ steps.reviews.outputs.read }}
+      validation_passed: ${{ steps.check.outputs.validation_passed }}
+      failure_kind: ${{ steps.check.outputs.failure_kind }}
+      status_description: ${{ steps.check.outputs.status_description }}
     steps:
       - name: Check out trusted rules from the base commit
         uses: actions/checkout@v4
@@ -123,6 +189,7 @@ jobs:
             core.setOutput('approver_ids', JSON.stringify(Object.fromEntries(records)));
             core.setOutput('read', 'yes');
       - name: Validate using only base-branch code
+        id: check
         env:
           BASE: ${{ needs.prepare.outputs.base }}
           AUTHOR: ${{ needs.prepare.outputs.author }}
@@ -134,16 +201,29 @@ jobs:
           MARKET_INTAKE_PUBKEYS: ${{ vars.MARKET_INTAKE_PUBKEYS }}
           MARKET_REPO: ${{ github.repository }}
         run: |
-          node rules/scripts/validate.mjs --root candidate --owners-file rules/owners.json \
-            --pr-files "$RUNNER_TEMP/market-changed" --pr-author "$AUTHOR" --pr-author-id "$AUTHOR_ID" \
-            --approvers "$APPROVERS" --approver-ids "$APPROVER_IDS" --admins "$MARKET_ADMINS" \
-            --app-bots "$MARKET_APP_BOTS" --author-attestation "$RUNNER_TEMP/market-attestations.json"
-          node rules/scripts/build-manifest.mjs --repo candidate --check --base-ref "$BASE"
+          node rules/scripts/ci-validate.mjs \
+            --rules-dir rules \
+            --candidate-dir candidate \
+            --base-ref "$BASE" \
+            --pr-files "$RUNNER_TEMP/market-changed" \
+            --pr-author "$AUTHOR" \
+            --pr-author-id "$AUTHOR_ID" \
+            --approvers "$APPROVERS" \
+            --approver-ids "$APPROVER_IDS" \
+            --admins "$MARKET_ADMINS" \
+            --app-bots "$MARKET_APP_BOTS" \
+            --author-attestation "$RUNNER_TEMP/market-attestations.json" \
+            --github-output "$GITHUB_OUTPUT" \
+            --summary-file "$GITHUB_STEP_SUMMARY"
 
   report:
-    needs: [prepare, validate]
-    if: always() && needs.prepare.outputs.number != ''
+    needs: [prepare, mark_pending, validate]
+    if: always() && needs.mark_pending.outputs.marked == 'yes'
     runs-on: ubuntu-latest
+    # Shared serialized status-write queue for both automatic (fork or same-repo) and manual `/market-recheck` runs.
+    concurrency:
+      group: "market-pr-status-${{ needs.prepare.outputs.number }}"
+      cancel-in-progress: false
     permissions:
       pull-requests: read
       contents: read
@@ -159,7 +239,9 @@ jobs:
           NUMBER: ${{ needs.prepare.outputs.number }}
           HEAD_SHA: ${{ needs.prepare.outputs.head }}
           BASE: ${{ needs.prepare.outputs.base }}
-          CHECK_RESULT: ${{ needs.validate.result }}
+          VALIDATE_JOB_RESULT: ${{ needs.validate.result }}
+          VALIDATION_PASSED: ${{ needs.validate.outputs.validation_passed }}
+          STATUS_DESCRIPTION: ${{ needs.validate.outputs.status_description }}
           APPROVERS: ${{ needs.validate.outputs.approvers }}
           APPROVER_IDS: ${{ needs.validate.outputs.approver_ids }}
           ATTESTATIONS_DIGEST: ${{ needs.validate.outputs.attestations_digest }}
@@ -183,7 +265,15 @@ jobs:
             }
             const {data: baseRef} = await github.rest.git.getRef({owner, repo, ref: 'heads/main'});
             if (baseRef.object.sha !== process.env.BASE) return;
-            const state = process.env.CHECK_RESULT === 'success' ? 'success' : 'failure';
+            const passed =
+              process.env.VALIDATE_JOB_RESULT === 'success' &&
+              process.env.VALIDATION_PASSED === 'true' &&
+              process.env.REVIEWS_READ === 'yes';
+            const state = passed ? 'success' : 'failure';
+            const rawDesc = passed
+              ? 'Market package and independent approvals verified'
+              : (process.env.STATUS_DESCRIPTION || 'Market validation infrastructure check failed');
+            const description = rawDesc.replace(/[\x00-\x1f\x7f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
             await github.rest.repos.createCommitStatus({
               owner,
               repo,
@@ -191,5 +281,5 @@ jobs:
               context: 'market/pr-validate',
               state,
               target_url: process.env.GITHUB_SERVER_URL + '/' + owner + '/' + repo + '/actions/runs/' + context.runId,
-              description: state === 'success' ? 'Market package and reviews verified' : 'Market package or current approvals failed',
+              description,
             });

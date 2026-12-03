@@ -47,6 +47,23 @@ Shiko 生态独立开源社区市场仓库，与官方内置资源仓（`market-
 - 已发布版本的内容哈希、路径、文件模式与 `dependency_lock` 不可覆盖；下架后历史版本仍保留在 `releases` 中以供溯源。
 - 如需回退到已发布旧版，在同一个 PR 中将该资源目录恢复至旧版原样，并在根目录 `rollbacks.json` 声明 `from_version`、`to_version` 与 `reason`。
 
+## 已审发行的下载映射
+
+平台可将 `MARKET_PUBLIC_DELIVERY_SOURCE` 指向已合并提交中的 [release-assets.json](release-assets.json)。这份清单把版本和发行提交绑定到实际下载文件及其 SHA-256。发布新的下载映射时，从当次已审目录生成完整清单，再从同一检出逐项复验。
+
+```sh
+node scripts/release-assets.mjs --snapshot manifest.json --scope github_release --out release-assets.json
+node scripts/release-assets.mjs --verify --in release-assets.json
+```
+
+当前 28 项各有一个可下载的正文或配置文件。目录含多文件 Skill 时，在上述两条命令中均传入 `--receipts` 指定 GitHub 的实际资产回执，并同时传入 `--assets-dir`（或 `--verified-assets-dir`）指向从准备产物或 Release 回下载的同一份已核 ZIP 目录；发行器会直接按固定 Git 树解压核验该 ZIP 的路径、Unix 模式与原始字节，并将映射与回执绑定到该份已核 ZIP（不依赖本机 zlib 重压缩结果）。目录和映射经审阅合并后，部署使用同一已审快照中的文件。
+
+## 多文件 Skill 的发行 ZIP
+
+发行人员可在 `main` 上运行 **Prepare reviewed Skill ZIP**，或从发行工作流调用它。输入根索引中的资源 ID、版本和完整发行提交。工作流读取该提交的 Git tree 和 blob，打包单个多文件 Skill，复验文件名、模式和内容摘要。交接产物保留一天，内含按原名保存的 ZIP 和 `local_dry_run` 构建清单。单文件 Skill 直接按发行提交取原件。 [只读打包工作流](.github/workflows/prepare-skill-zip.yml)
+
+正式发布时，将内层 ZIP 附到指向该发行提交的草稿 Release，核对后发布。从目标仓读取不可变状态、Release ID、资产 ID、名称、字节数和 SHA-256，并回下载已发布资产到同一已核 ZIP 目录；随后使用 `--scope github_release --receipts <回执文件> --verified-assets-dir <回下载目录>` 生成映射，并用 `--verify --receipts <回执文件> --assets-dir <回下载目录>` 复验，使登记与回下载校验跨 Node/zlib 环境始终绑定同一份已核 ZIP。工作流返回的 `artifact_id` 仅用于领取 Actions 的临时交接件。 [发行器](scripts/release-assets.mjs) · [GitHub 不可变 Release](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+
 ## 本地校验与测试
 
 零外部依赖，直接使用 Node.js >= 20 运行：

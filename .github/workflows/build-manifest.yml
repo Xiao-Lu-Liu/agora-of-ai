@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  statuses: write
 
 concurrency:
   group: publish-agora-main
@@ -34,20 +35,79 @@ jobs:
       - name: Verify market release invariants
         run: node --test scripts/*.test.mjs
 
-      - name: Publish immutable index on the checked main revision
+      - name: Build, verify, and stage index commit
+        id: stage
         env:
           MARKET_REPO: ${{ github.repository }}
           MIRROR_BASE_URL: ${{ vars.MIRROR_BASE_URL }}
         run: |
+          set -euo pipefail
           git config user.name "agora-bot"
           git config user.email "agora-bot@users.noreply.github.com"
+          source=$(git rev-parse HEAD)
           base=$(git rev-parse --verify HEAD^1 2>/dev/null || git rev-parse HEAD)
-          node scripts/build-manifest.mjs --base-ref "$base"
-          if ! git diff --quiet manifest.json owners.json; then
-            git add manifest.json owners.json
-            git commit -m "chore(agora): rebuild manifest.json & owners.json [skip ci]"
-            git push origin HEAD:main
+          node scripts/build-manifest.mjs --base-ref "$base" --source-ref "$source"
+          if git diff --quiet manifest.json owners.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          git add manifest.json owners.json
+          git commit -m "chore(agora): rebuild manifest.json & owners.json [skip ci]"
+          index_sha=$(git rev-parse HEAD)
+          # Independently verify the committed index SHA (content validation + double deterministic rebuild + exact tree match + index-only diff).
+          node scripts/verify-index-commit.mjs --repo . --base-ref "$base" --source-ref "$source" --index-ref "$index_sha"
+          staging_ref="refs/heads/agora-index-staging/${source:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
+          echo "staging_ref=${staging_ref}" >> "$GITHUB_OUTPUT"
+          # Push the verified index commit to a temporary ref so GitHub can bind market/pr-validate directly to index_sha before fast-forwarding main.
+          git push origin "${index_sha}:${staging_ref}"
+          {
+            echo "changed=true"
+            echo "source_sha=${source}"
+            echo "base_sha=${base}"
+            echo "index_sha=${index_sha}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Certify generated index commit SHA with market/pr-validate
+        if: steps.stage.outputs.changed == 'true'
+        uses: actions/github-script@v7
+        env:
+          SOURCE_SHA: ${{ steps.stage.outputs.source_sha }}
+          INDEX_SHA: ${{ steps.stage.outputs.index_sha }}
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const sourceSha = process.env.SOURCE_SHA;
+            const indexSha = process.env.INDEX_SHA;
+            // Confirm main has not moved past sourceSha before certifying indexSha.
+            const {data: mainRef} = await github.rest.git.getRef({owner, repo, ref: 'heads/main'});
+            if (mainRef.object.sha !== sourceSha) {
+              throw Error(`main advanced from ${sourceSha} to ${mainRef.object.sha} during index rebuild`);
+            }
+            // Attach required Commit Status directly to the generated index commit SHA (never reusing sourceSha's check).
+            await github.rest.repos.createCommitStatus({
+              owner,
+              repo,
+              sha: indexSha,
+              context: 'market/pr-validate',
+              state: 'success',
+              target_url: process.env.GITHUB_SERVER_URL + '/' + owner + '/' + repo + '/actions/runs/' + context.runId,
+              description: `Verified index rebuild from ${sourceSha.slice(0, 12)} (manifest/owners only)`,
+            });
+
+      - name: Fast-forward main to verified index commit
+        if: steps.stage.outputs.changed == 'true'
+        env:
+          INDEX_SHA: ${{ steps.stage.outputs.index_sha }}
+        run: |
+          set -euo pipefail
+          git push origin "${INDEX_SHA}:refs/heads/main"
+
+      - name: Clean up temporary index staging ref
+        if: always() && steps.stage.outputs.staging_ref != ''
+        env:
+          STAGING_REF: ${{ steps.stage.outputs.staging_ref }}
+        run: |
+          git push origin ":${STAGING_REF}" || true
 
       - name: Notify optional sync webhook (HMAC-SHA256)
         env:

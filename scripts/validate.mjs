@@ -342,6 +342,7 @@ function checkPrGovernance(parsed, items, released) {
   const envelopes = Array.isArray(proof) ? proof : [proof];
   const keyring = process.env.MARKET_INTAKE_PUBKEYS ? JSON.parse(process.env.MARKET_INTAKE_PUBKEYS) : {};
   const fixtures = parsed.upstreamFixtures ? readJson(parsed.upstreamFixtures, "upstream fixtures") ?? {} : {};
+  const preApprovalErrors = errors.length;
   if (!reviewAdmins.length) {
     fail(`需指定审核管理员 (${parsed.admins.join(", ")}) 审阅并批准当前 PR 提交`);
   }
@@ -371,17 +372,26 @@ function checkPrGovernance(parsed, items, released) {
         const files = localPackageFiles(item.absDir);
         const payload = sealedSkillPayload(m, files);
         const owner = m.owner_github.toLowerCase();
-        if (existingOwner && (owner !== existingOwner || (old?.owner_github_id && old.owner_github_id !== m.owner_github_id))) {
+        const ownerMismatch = Boolean(
+          existingOwner && (owner !== existingOwner || (old?.owner_github_id && old.owner_github_id !== m.owner_github_id)),
+        );
+        if (ownerMismatch) {
           fail(`${itemId}: 封存资源的原维护者身份不可在更新 PR 中替换`);
         }
         if (!reviewAdmins.some(admin => admin !== owner)) fail(`${itemId}: 需要独立管理员批准当前提交`);
         const direct = parsed.prAuthor === owner && (!parsed.prAuthorId || parsed.prAuthorId === m.owner_github_id);
         const reviewed = approverSet.has(owner) && (!parsed.approverIds || parsed.approverIds[owner] === m.owner_github_id);
         const attested = parsed.appBots.includes(parsed.prAuthor) && validAuthorAttestation(envelopes, keyring, m, files);
-        if (owner === "official" ? !existingOwner && !adminSet.has(parsed.prAuthor) : !direct && !reviewed && !attested) {
+        let officialInitiatorInvalid = false;
+        if (owner === "official") {
+          officialInitiatorInvalid = !existingOwner && !adminSet.has(parsed.prAuthor);
+          if (officialInitiatorInvalid) {
+            fail(`${itemId}: 首次发布官方资源 (owner_github=official) 必须由审核管理员发起 PR，请更正归属或由管理员提交`);
+          }
+        } else if (!direct && !reviewed && !attested) {
           fail(`${itemId}: 需要作者提交、当前提交的作者批准或有效 author-attestation`);
         }
-        if (payload && m.upstream && !errors.length) {
+        if (payload && m.upstream && preApprovalErrors === 0 && !ownerMismatch && !officialInitiatorInvalid) {
           const source = readUpstreamSkill(m.upstream, fixtures);
           if (packageFilesHash(source) !== packageFilesHash(payload)) fail(`${itemId}: 作者固定提交的文件、路径或模式与 payload 不一致`);
         }
